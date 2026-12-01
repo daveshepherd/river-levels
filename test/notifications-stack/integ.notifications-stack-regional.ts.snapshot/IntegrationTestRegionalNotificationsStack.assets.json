@@ -16,31 +16,46 @@
         }
       }
     },
-    "4aa363ff1bc631ffc3ca76db63610accc2d95bddfa72bc23ded32d1f0ad10880": {
+    "67a811d01353f34569a41edb8293b8a329d716e7ae5bd5bcfb7936c0bab19f82": {
       "displayName": "x-notifier-lambda/Code",
       "source": {
-        "path": "asset.4aa363ff1bc631ffc3ca76db63610accc2d95bddfa72bc23ded32d1f0ad10880.lambda",
+        "path": "asset.67a811d01353f34569a41edb8293b8a329d716e7ae5bd5bcfb7936c0bab19f82.lambda",
         "packaging": "zip"
       },
       "destinations": {
-        "current_account-eu-west-1-ade283dd": {
+        "current_account-eu-west-1-a4e4a787": {
           "bucketName": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1",
-          "objectKey": "4aa363ff1bc631ffc3ca76db63610accc2d95bddfa72bc23ded32d1f0ad10880.zip",
+          "objectKey": "67a811d01353f34569a41edb8293b8a329d716e7ae5bd5bcfb7936c0bab19f82.zip",
           "region": "eu-west-1",
           "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-eu-west-1"
         }
       }
     },
-    "aa371a990e5b90f52e914d56eb442f2e2d015477849e0f645171dd912870d0f9": {
+    "8e8188be71828f3e8c0766cfc4e715cc25e15375766f66aa83f4036e1eae269a": {
+      "displayName": "web-push-deliverer-lambda/Code",
+      "source": {
+        "path": "asset.8e8188be71828f3e8c0766cfc4e715cc25e15375766f66aa83f4036e1eae269a.lambda",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "current_account-eu-west-1-50c0087f": {
+          "bucketName": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1",
+          "objectKey": "8e8188be71828f3e8c0766cfc4e715cc25e15375766f66aa83f4036e1eae269a.zip",
+          "region": "eu-west-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-eu-west-1"
+        }
+      }
+    },
+    "f896b0f31b5449a7c71139990d75699ddfb7c61f79b68166dd173b05401ca9d1": {
       "displayName": "IntegrationTestRegionalNotificationsStack Template",
       "source": {
         "path": "IntegrationTestRegionalNotificationsStack.template.json",
         "packaging": "file"
       },
       "destinations": {
-        "current_account-eu-west-1-59ffcfc3": {
+        "current_account-eu-west-1-ad97455f": {
           "bucketName": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1",
-          "objectKey": "aa371a990e5b90f52e914d56eb442f2e2d015477849e0f645171dd912870d0f9.json",
+          "objectKey": "f896b0f31b5449a7c71139990d75699ddfb7c61f79b68166dd173b05401ca9d1.json",
           "region": "eu-west-1",
           "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-eu-west-1"
         }

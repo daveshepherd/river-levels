@@ -657,7 +657,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1"
      },
-     "S3Key": "4aa363ff1bc631ffc3ca76db63610accc2d95bddfa72bc23ded32d1f0ad10880.zip"
+     "S3Key": "67a811d01353f34569a41edb8293b8a329d716e7ae5bd5bcfb7936c0bab19f82.zip"
     },
     "Description": "src/notifications-stack/x-notifier.lambda.ts",
     "Environment": {
@@ -901,6 +901,430 @@
    "UpdateReplacePolicy": "Delete",
    "DeletionPolicy": "Delete"
   },
+  "webpushdelivererloggroup69D137B6": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 365,
+    "Tags": [
+     {
+      "Key": "endor:ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "endor:Stage",
+      "Value": "development"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererrole33077BFE": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "The service role for running the river levels web push deliverer lambda",
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     },
+     {
+      "Ref": "webpushdelivererrolewebpushdelivererpolicy916E8F3D"
+     }
+    ],
+    "Path": "/service-role/",
+    "Tags": [
+     {
+      "Key": "endor:ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "endor:Stage",
+      "Value": "development"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererrolewebpushdelivererpolicy916E8F3D": {
+   "Type": "AWS::IAM::ManagedPolicy",
+   "Properties": {
+    "Description": "Read web push subscriptions and remove gone ones, and read the VAPID keys, to send announcements",
+    "Path": "/service-policy/",
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "dynamodb:DeleteItem",
+        "dynamodb:Scan"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:dynamodb:eu-west-1:",
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ":table/",
+          {
+           "Fn::GetStackOutput": {
+            "StackName": "IntegrationTestRegionalNotificationsData",
+            "Region": "eu-west-2",
+            "OutputName": "PublishOutputRefpushsubscriptionsFF38FC72EAE2230E"
+           }
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:aws:ssm:eu-west-1:",
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ":parameter/river-levels/vapid-keys"
+         ]
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererroleDefaultPolicy86633CCD": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "xray:PutTelemetryRecords",
+        "xray:PutTraceSegments"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "sqs:ChangeMessageVisibility",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:ReceiveMessage"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "webpushdelivererqueueAB7386F2",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "webpushdelivererroleDefaultPolicy86633CCD",
+    "Roles": [
+     {
+      "Ref": "webpushdelivererrole33077BFE"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererlambda19D49A42": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1"
+     },
+     "S3Key": "8e8188be71828f3e8c0766cfc4e715cc25e15375766f66aa83f4036e1eae269a.zip"
+    },
+    "Description": "src/notifications-stack/web-push-deliverer.lambda.ts",
+    "Environment": {
+     "Variables": {
+      "STATIONS": "[{\"id\":\"kenilworth\",\"measureId\":\"2627-level-stage-i-15_min-mASD\"}]",
+      "SUBSCRIPTIONS_TABLE": {
+       "Fn::GetStackOutput": {
+        "StackName": "IntegrationTestRegionalNotificationsData",
+        "Region": "eu-west-2",
+        "OutputName": "PublishOutputRefpushsubscriptionsFF38FC72EAE2230E"
+       }
+      },
+      "VAPID_KEYS_PARAMETER": "/river-levels/vapid-keys",
+      "AWS_NODEJS_CONNECTION_REUSE_ENABLED": "1"
+     }
+    },
+    "Handler": "index.handler",
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "webpushdelivererloggroup69D137B6"
+     }
+    },
+    "MemorySize": 256,
+    "Role": {
+     "Fn::GetAtt": [
+      "webpushdelivererrole33077BFE",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs26.x",
+    "Tags": [
+     {
+      "Key": "endor:ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "endor:Stage",
+      "Value": "development"
+     }
+    ],
+    "Timeout": 30,
+    "TracingConfig": {
+     "Mode": "Active"
+    }
+   },
+   "DependsOn": [
+    "webpushdelivererroleDefaultPolicy86633CCD",
+    "webpushdelivererrole33077BFE",
+    "webpushdelivererrolewebpushdelivererpolicy916E8F3D"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererlambdaSqsEventSourceIntegrationTestRegionalNotificationsStackwebpushdelivererqueue68A1F6FACC464471": {
+   "Type": "AWS::Lambda::EventSourceMapping",
+   "Properties": {
+    "BatchSize": 10,
+    "EventSourceArn": {
+     "Fn::GetAtt": [
+      "webpushdelivererqueueAB7386F2",
+      "Arn"
+     ]
+    },
+    "FunctionName": {
+     "Ref": "webpushdelivererlambda19D49A42"
+    },
+    "FunctionResponseTypes": [
+     "ReportBatchItemFailures"
+    ],
+    "Tags": [
+     {
+      "Key": "endor:ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "endor:Stage",
+      "Value": "development"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererdeadletterqueueB6551959": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "MessageRetentionPeriod": 1209600,
+    "Tags": [
+     {
+      "Key": "endor:ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "endor:Stage",
+      "Value": "development"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "cdk_nag": {
+     "rules_to_suppress": [
+      {
+       "reason": "this queue is itself a dead-letter queue, so it does not need one of its own",
+       "id": "AwsSolutions-SQS3"
+      }
+     ]
+    }
+   }
+  },
+  "webpushdelivererdeadletterqueuePolicyE1E9560A": {
+   "Type": "AWS::SQS::QueuePolicy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sqs:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "webpushdelivererdeadletterqueueB6551959",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Queues": [
+     {
+      "Ref": "webpushdelivererdeadletterqueueB6551959"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererqueueAB7386F2": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "RedrivePolicy": {
+     "deadLetterTargetArn": {
+      "Fn::GetAtt": [
+       "webpushdelivererdeadletterqueueB6551959",
+       "Arn"
+      ]
+     },
+     "maxReceiveCount": 5
+    },
+    "Tags": [
+     {
+      "Key": "endor:ManagedBy",
+      "Value": "cdk"
+     },
+     {
+      "Key": "endor:Stage",
+      "Value": "development"
+     }
+    ],
+    "VisibilityTimeout": 180
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererqueuePolicyD50FD553": {
+   "Type": "AWS::SQS::QueuePolicy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sqs:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "webpushdelivererqueueAB7386F2",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sqs:SendMessage",
+       "Condition": {
+        "ArnEquals": {
+         "aws:SourceArn": {
+          "Ref": "fordannouncements7B54CAD9"
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "sns.amazonaws.com"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "webpushdelivererqueueAB7386F2",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Queues": [
+     {
+      "Ref": "webpushdelivererqueueAB7386F2"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "webpushdelivererqueueIntegrationTestRegionalNotificationsStackfordannouncements905808F5F5E0CCF0": {
+   "Type": "AWS::SNS::Subscription",
+   "Properties": {
+    "Endpoint": {
+     "Fn::GetAtt": [
+      "webpushdelivererqueueAB7386F2",
+      "Arn"
+     ]
+    },
+    "Protocol": "sqs",
+    "RawMessageDelivery": true,
+    "TopicArn": {
+     "Ref": "fordannouncements7B54CAD9"
+    }
+   },
+   "DependsOn": [
+    "webpushdelivererqueuePolicyD50FD553"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
   "testdlqE3F3EA6D": {
    "Type": "AWS::SQS::Queue",
    "Properties": {
@@ -1071,9 +1495,18 @@
    "Description": "Create this SSM SecureString parameter with the X credentials before switching the notifier to post",
    "Value": "/river-levels/x-credentials"
   },
+  "VapidKeysParameterName": {
+   "Description": "Create this SSM SecureString parameter with the VAPID keys, the same in every region, before anyone subscribes",
+   "Value": "/river-levels/vapid-keys"
+  },
   "PublishOutputReftestqueueA58C838BE85F9255": {
    "Value": {
     "Ref": "testqueueA58C838B"
+   }
+  },
+  "PublishOutputRefwebpushdelivererloggroup69D137B61A9EA424": {
+   "Value": {
+    "Ref": "webpushdelivererloggroup69D137B6"
    }
   }
  },
