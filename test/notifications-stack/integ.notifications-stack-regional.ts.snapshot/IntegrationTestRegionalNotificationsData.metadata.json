@@ -101,6 +101,51 @@
       }
     }
   ],
+  "/IntegrationTestRegionalNotificationsData/push-subscriptions": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "deletionProtection": false,
+        "multiRegionConsistency": "STRONG",
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": true
+        },
+        "removalPolicy": "destroy",
+        "replicas": [
+          {
+            "region": "*"
+          },
+          {
+            "region": "*"
+          }
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addReplica": [
+          {
+            "region": "*"
+          }
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addReplica": [
+          {
+            "region": "*"
+          }
+        ]
+      }
+    }
+  ],
   "/IntegrationTestRegionalNotificationsData/ReadingsTableName": [
     {
       "type": "aws:cdk:logicalId",
@@ -111,6 +156,12 @@
     {
       "type": "aws:cdk:logicalId",
       "data": "NotifierStateTableName"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsData/PushSubscriptionsTableName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PushSubscriptionsTableName"
     }
   ],
   "/IntegrationTestRegionalNotificationsData/BootstrapVersion": [
@@ -137,10 +188,22 @@
       "data": "notifierstateEF9F54ED"
     }
   ],
+  "/IntegrationTestRegionalNotificationsData/push-subscriptions/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "pushsubscriptionsFF38FC72"
+    }
+  ],
   "/IntegrationTestRegionalNotificationsData/Publish/Output{\"Ref\":\"notifierstateEF9F54ED\"}": [
     {
       "type": "aws:cdk:logicalId",
       "data": "PublishOutputRefnotifierstateEF9F54ED40823312"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsData/Publish/Output{\"Ref\":\"pushsubscriptionsFF38FC72\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefpushsubscriptionsFF38FC72EAE2230E"
     }
   ]
 }

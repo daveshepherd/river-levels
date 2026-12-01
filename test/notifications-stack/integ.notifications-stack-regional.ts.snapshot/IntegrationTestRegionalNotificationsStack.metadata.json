@@ -296,10 +296,161 @@
       }
     }
   ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-log-group": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "retention": 365
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-role": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "assumedBy": {
+          "principalAccount": "*",
+          "assumeRoleAction": "*"
+        },
+        "description": "*",
+        "managedPolicies": [
+          {
+            "managedPolicyArn": "*"
+          }
+        ],
+        "path": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addManagedPolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachInlinePolicy": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addToPrincipalPolicy": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-lambda": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "description": "*",
+        "architecture": "*",
+        "environment": "*",
+        "logGroup": "*",
+        "memorySize": "*",
+        "role": "*",
+        "timeout": "*",
+        "tracing": "Active",
+        "runtime": "*",
+        "handler": "*",
+        "code": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addEnvironment": [
+          "*",
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addEnvironment": [
+          "*",
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addEnvironment": [
+          "*",
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addEnvironment": [
+          "*",
+          "*",
+          {
+            "removeInEdge": true
+          }
+        ]
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-dead-letter-queue": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "enforceSSL": true,
+        "retentionPeriod": "*"
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-queue": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "deadLetterQueue": {
+          "queue": "*",
+          "maxReceiveCount": "*"
+        },
+        "enforceSSL": true,
+        "visibilityTimeout": "*"
+      }
+    }
+  ],
   "/IntegrationTestRegionalNotificationsStack/XCredentialsParameterName": [
     {
       "type": "aws:cdk:logicalId",
       "data": "XCredentialsParameterName"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/VapidKeysParameterName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VapidKeysParameterName"
     }
   ],
   "/IntegrationTestRegionalNotificationsStack/test-dlq": [
@@ -636,6 +787,153 @@
       }
     }
   ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-log-group/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererloggroup69D137B6"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-role/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererrole33077BFE"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-role/web-push-deliverer-policy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "description": "*",
+        "path": "*",
+        "statements": "*"
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-role/DefaultPolicy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "attachToRole": [
+          "*"
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    },
+    {
+      "type": "aws:cdk:analytics:method",
+      "data": {
+        "addStatements": [
+          {}
+        ]
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-lambda/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererlambda19D49A42"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-lambda/SqsEventSource:IntegrationTestRegionalNotificationsStackwebpushdelivererqueue68A1F6FA": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "target": "*",
+        "batchSize": "*",
+        "maxBatchingWindow": "*",
+        "maxConcurrency": "*",
+        "reportBatchItemFailures": true,
+        "enabled": "*",
+        "eventSourceArn": "*",
+        "filters": "*",
+        "filterEncryption": "*",
+        "metricsConfig": "*",
+        "provisionedPollerConfig": "*"
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-dead-letter-queue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererdeadletterqueueB6551959"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-dead-letter-queue/Policy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "queues": [
+          "*"
+        ]
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-queue/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererqueueAB7386F2"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-queue/Policy": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "queues": [
+          "*"
+        ]
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-queue/IntegrationTestRegionalNotificationsStackfordannouncements905808F5": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "topic": "*",
+        "endpoint": "*",
+        "protocol": "sqs",
+        "rawMessageDelivery": true,
+        "filterPolicy": "*",
+        "filterPolicyWithMessageBody": "*",
+        "region": "*",
+        "deadLetterQueue": "*"
+      }
+    }
+  ],
   "/IntegrationTestRegionalNotificationsStack/test-dlq/Resource": [
     {
       "type": "aws:cdk:logicalId",
@@ -687,6 +985,12 @@
     {
       "type": "aws:cdk:logicalId",
       "data": "PublishOutputReftestqueueA58C838BE85F9255"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/Publish/Output{\"Ref\":\"webpushdelivererloggroup69D137B6\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefwebpushdelivererloggroup69D137B61A9EA424"
     }
   ],
   "/IntegrationTestRegionalNotificationsStack/ford-announcements/Policy/Resource": [
@@ -777,6 +1081,48 @@
     {
       "type": "aws:cdk:logicalId",
       "data": "xnotifierqueueIntegrationTestRegionalNotificationsStackfordannouncements905808F586F71B7A"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-role/web-push-deliverer-policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererrolewebpushdelivererpolicy916E8F3D"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-role/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererroleDefaultPolicy86633CCD"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-lambda/Code/AssetBucket": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": "*"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-lambda/SqsEventSource:IntegrationTestRegionalNotificationsStackwebpushdelivererqueue68A1F6FA/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererlambdaSqsEventSourceIntegrationTestRegionalNotificationsStackwebpushdelivererqueue68A1F6FACC464471"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-dead-letter-queue/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererdeadletterqueuePolicyE1E9560A"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-queue/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererqueuePolicyD50FD553"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsStack/web-push-deliverer-queue/IntegrationTestRegionalNotificationsStackfordannouncements905808F5/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "webpushdelivererqueueIntegrationTestRegionalNotificationsStackfordannouncements905808F5F5E0CCF0"
     }
   ],
   "/IntegrationTestRegionalNotificationsStack/test-dlq/Policy/Resource": [

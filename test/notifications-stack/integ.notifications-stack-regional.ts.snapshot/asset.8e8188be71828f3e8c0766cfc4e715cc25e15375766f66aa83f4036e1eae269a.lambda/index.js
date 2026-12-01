@@ -840,32 +840,32 @@ var require_segment_emitter = __commonJS({
     var PROTOCOL_HEADER = '{"format":"json","version":1}';
     var PROTOCOL_DELIMITER = "\n";
     function batchSendData(ops, callback) {
-      var client2 = dgram.createSocket("udp4");
-      executeSendData(client2, ops, 0, function() {
+      var client = dgram.createSocket("udp4");
+      executeSendData(client, ops, 0, function() {
         try {
-          client2.close();
+          client.close();
         } finally {
           callback();
         }
       });
     }
-    function executeSendData(client2, ops, index, callback) {
+    function executeSendData(client, ops, index, callback) {
       if (index >= ops.length) {
         callback();
         return;
       }
-      sendMessage(client2, ops[index], function() {
-        executeSendData(client2, ops, index + 1, callback);
+      sendMessage(client, ops[index], function() {
+        executeSendData(client, ops, index + 1, callback);
       });
     }
-    function sendMessage(client2, data, batchCallback) {
+    function sendMessage(client, data, batchCallback) {
       var msg = data.msg;
       var offset = data.offset;
       var length = data.length;
       var port = data.port;
       var address = data.address;
       var callback = data.callback;
-      client2.send(msg, offset, length, port, address, function(err) {
+      client.send(msg, offset, length, port, address, function(err) {
         try {
           callback(err);
         } finally {
@@ -900,7 +900,7 @@ var require_segment_emitter = __commonJS({
        * Creates a UDP socket connection and send the formatted segment.
        * @param {Segment} segment - The segment to send to the daemon.
        */
-      send: function send(segment) {
+      send: function send2(segment) {
         if (!this.socket) {
           if (this.useBatchingTemporarySocket) {
             this.socket = new BatchingTemporarySocket();
@@ -908,13 +908,13 @@ var require_segment_emitter = __commonJS({
             this.socket = dgram.createSocket("udp4").unref();
           }
         }
-        var client2 = this.socket;
+        var client = this.socket;
         var formatted = segment.format();
         var data = PROTOCOL_HEADER + PROTOCOL_DELIMITER + formatted;
         var message = Buffer.from(data);
         var short = '{"trace_id:"' + segment.trace_id + '","id":"' + segment.id + '"}';
         var type = segment.type === "subsegment" ? "Subsegment" : "Segment";
-        client2.send(message, 0, message.length, this.daemonConfig.udp_port, this.daemonConfig.udp_ip, function(err) {
+        client.send(message, 0, message.length, this.daemonConfig.udp_port, this.daemonConfig.udp_ip, function(err) {
           if (err) {
             if (err.code === "EMSGSIZE") {
               logger2.getLogger().error(type + " too large to send: " + short + " (" + message.length + " bytes).");
@@ -7209,10 +7209,10 @@ var require_aws3_p = __commonJS({
         stack.add(getXRayMiddleware(config, manualSegment), xRayMiddlewareOptions);
       }
     });
-    function captureAWSClient2(client2, manualSegment) {
-      client2.middlewareStack.remove(XRAY_PLUGIN_NAME);
-      client2.middlewareStack.use(getXRayPlugin(client2.config, manualSegment));
-      return client2;
+    function captureAWSClient2(client, manualSegment) {
+      client.middlewareStack.remove(XRAY_PLUGIN_NAME);
+      client.middlewareStack.use(getXRayPlugin(client.config, manualSegment));
+      return client;
     }
     exports2.captureAWSClient = captureAWSClient2;
   }
@@ -7760,7650 +7760,6729 @@ var require_lib = __commonJS({
   }
 });
 
-// node_modules/twitter-api-v2/dist/cjs/globals.js
-var require_globals = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/globals.js"(exports2) {
+// node_modules/bn.js/lib/bn.js
+var require_bn = __commonJS({
+  "node_modules/bn.js/lib/bn.js"(exports2, module2) {
     "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.API_ADS_SANDBOX_PREFIX = exports2.API_ADS_PREFIX = exports2.API_V1_1_STREAM_PREFIX = exports2.API_V1_1_UPLOAD_PREFIX = exports2.API_V1_1_PREFIX = exports2.API_V2_LABS_PREFIX = exports2.API_V2_PREFIX = void 0;
-    exports2.API_V2_PREFIX = "https://api.x.com/2/";
-    exports2.API_V2_LABS_PREFIX = "https://api.x.com/labs/2/";
-    exports2.API_V1_1_PREFIX = "https://api.x.com/1.1/";
-    exports2.API_V1_1_UPLOAD_PREFIX = "https://upload.x.com/1.1/";
-    exports2.API_V1_1_STREAM_PREFIX = "https://stream.x.com/1.1/";
-    exports2.API_ADS_PREFIX = "https://ads-api.x.com/12/";
-    exports2.API_ADS_SANDBOX_PREFIX = "https://ads-api-sandbox.twitter.com/12/";
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/TwitterPaginator.js
-var require_TwitterPaginator = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/TwitterPaginator.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.PreviousableTwitterPaginator = exports2.TwitterPaginator = void 0;
-    var TwitterPaginator = class {
-      // noinspection TypeScriptAbstractClassConstructorCanBeMadeProtected
-      constructor({ realData, rateLimit, instance, queryParams, sharedParams }) {
-        this._maxResultsWhenFetchLast = 100;
-        this._realData = realData;
-        this._rateLimit = rateLimit;
-        this._instance = instance;
-        this._queryParams = queryParams;
-        this._sharedParams = sharedParams;
+    (function(module3, exports3) {
+      "use strict";
+      function assert(val, msg) {
+        if (!val) throw new Error(msg || "Assertion failed");
       }
-      get _isRateLimitOk() {
-        if (!this._rateLimit) {
-          return true;
-        }
-        const resetDate = this._rateLimit.reset * 1e3;
-        if (resetDate < Date.now()) {
-          return true;
-        }
-        return this._rateLimit.remaining > 0;
-      }
-      makeRequest(queryParams) {
-        return this._instance.get(this.getEndpoint(), queryParams, { fullResponse: true, params: this._sharedParams });
-      }
-      makeNewInstanceFromResult(result, queryParams) {
-        return new this.constructor({
-          realData: result.data,
-          rateLimit: result.rateLimit,
-          instance: this._instance,
-          queryParams,
-          sharedParams: this._sharedParams
-        });
-      }
-      getEndpoint() {
-        return this._endpoint;
-      }
-      injectQueryParams(maxResults) {
-        return {
-          ...maxResults ? { max_results: maxResults } : {},
-          ...this._queryParams
+      function inherits(ctor, superCtor) {
+        ctor.super_ = superCtor;
+        var TempCtor = function() {
         };
+        TempCtor.prototype = superCtor.prototype;
+        ctor.prototype = new TempCtor();
+        ctor.prototype.constructor = ctor;
       }
-      /** `false` when there is nothing after the current page: the next request would only fetch the first page again. */
-      canRequestNextPage() {
-        return this.canFetchNextPage(this._realData);
-      }
-      /** The current page without its items, that `.next()` gives when there is nothing after it. */
-      getEmptyPage() {
-        if (Array.isArray(this._realData)) {
-          return [];
+      function BN(number, base, endian) {
+        if (BN.isBN(number)) {
+          return number;
         }
-        const page = { ...this._realData };
-        for (const key of Object.keys(page)) {
-          if (Array.isArray(page[key])) {
-            page[key] = [];
+        this.negative = 0;
+        this.words = null;
+        this.length = 0;
+        this.red = null;
+        if (number !== null) {
+          if (base === "le" || base === "be") {
+            endian = base;
+            base = 10;
+          }
+          this._init(number || 0, base || 10, endian || "be");
+        }
+      }
+      if (typeof module3 === "object") {
+        module3.exports = BN;
+      } else {
+        exports3.BN = BN;
+      }
+      BN.BN = BN;
+      BN.wordSize = 26;
+      var Buffer2;
+      try {
+        if (typeof window !== "undefined" && typeof window.Buffer !== "undefined") {
+          Buffer2 = window.Buffer;
+        } else {
+          Buffer2 = require("buffer").Buffer;
+        }
+      } catch (e) {
+      }
+      BN.isBN = function isBN(num) {
+        if (num instanceof BN) {
+          return true;
+        }
+        return num !== null && typeof num === "object" && num.constructor.wordSize === BN.wordSize && Array.isArray(num.words);
+      };
+      BN.max = function max(left, right) {
+        if (left.cmp(right) > 0) return left;
+        return right;
+      };
+      BN.min = function min(left, right) {
+        if (left.cmp(right) < 0) return left;
+        return right;
+      };
+      BN.prototype._init = function init(number, base, endian) {
+        if (typeof number === "number") {
+          return this._initNumber(number, base, endian);
+        }
+        if (typeof number === "object") {
+          return this._initArray(number, base, endian);
+        }
+        if (base === "hex") {
+          base = 16;
+        }
+        assert(base === (base | 0) && base >= 2 && base <= 36);
+        number = number.toString().replace(/\s+/g, "");
+        var start = 0;
+        if (number[0] === "-") {
+          start++;
+          this.negative = 1;
+        }
+        if (start < number.length) {
+          if (base === 16) {
+            this._parseHex(number, start, endian);
+          } else {
+            this._parseBase(number, base, start);
+            if (endian === "le") {
+              this._initArray(this.toArray(), base, endian);
+            }
           }
         }
-        return page;
-      }
-      /* ---------------------- */
-      /* Real paginator methods */
-      /* ---------------------- */
-      /**
-       * Next page.
-       * An empty page if there is no next page.
-       */
-      async next(maxResults) {
-        const queryParams = this.getNextQueryParams(maxResults);
-        if (!this.canRequestNextPage()) {
-          return this.makeNewInstanceFromResult({ data: this.getEmptyPage(), headers: {}, rateLimit: this._rateLimit }, queryParams);
+      };
+      BN.prototype._initNumber = function _initNumber(number, base, endian) {
+        if (number < 0) {
+          this.negative = 1;
+          number = -number;
         }
-        const result = await this.makeRequest(queryParams);
-        return this.makeNewInstanceFromResult(result, queryParams);
-      }
-      /**
-       * Next page, but store it in current instance.
-       * Does nothing if there is no next page.
-       */
-      async fetchNext(maxResults) {
-        const queryParams = this.getNextQueryParams(maxResults);
-        if (!this.canRequestNextPage()) {
+        if (number < 67108864) {
+          this.words = [number & 67108863];
+          this.length = 1;
+        } else if (number < 4503599627370496) {
+          this.words = [
+            number & 67108863,
+            number / 67108864 & 67108863
+          ];
+          this.length = 2;
+        } else {
+          assert(number < 9007199254740992);
+          this.words = [
+            number & 67108863,
+            number / 67108864 & 67108863,
+            1
+          ];
+          this.length = 3;
+        }
+        if (endian !== "le") return;
+        this._initArray(this.toArray(), base, endian);
+      };
+      BN.prototype._initArray = function _initArray(number, base, endian) {
+        assert(typeof number.length === "number");
+        if (number.length <= 0) {
+          this.words = [0];
+          this.length = 1;
           return this;
         }
-        const result = await this.makeRequest(queryParams);
-        await this.refreshInstanceFromResult(result, true);
-        return this;
-      }
-      /**
-       * Fetch up to {count} items after current page,
-       * as long as rate limit is not hit and Twitter has some results
-       */
-      async fetchLast(count = Infinity) {
-        let queryParams = this.getNextQueryParams(this._maxResultsWhenFetchLast);
-        let resultCount = 0;
-        while (resultCount < count && this._isRateLimitOk && this.canRequestNextPage()) {
-          const response = await this.makeRequest(queryParams);
-          await this.refreshInstanceFromResult(response, true);
-          resultCount += this.getPageLengthFromRequest(response);
-          if (this.isFetchLastOver(response)) {
-            break;
+        this.length = Math.ceil(number.length / 3);
+        this.words = new Array(this.length);
+        for (var i = 0; i < this.length; i++) {
+          this.words[i] = 0;
+        }
+        var j, w;
+        var off = 0;
+        if (endian === "be") {
+          for (i = number.length - 1, j = 0; i >= 0; i -= 3) {
+            w = number[i] | number[i - 1] << 8 | number[i - 2] << 16;
+            this.words[j] |= w << off & 67108863;
+            this.words[j + 1] = w >>> 26 - off & 67108863;
+            off += 24;
+            if (off >= 26) {
+              off -= 26;
+              j++;
+            }
           }
-          queryParams = this.getNextQueryParams(this._maxResultsWhenFetchLast);
-        }
-        return this;
-      }
-      get rateLimit() {
-        var _a;
-        return { ...(_a = this._rateLimit) !== null && _a !== void 0 ? _a : {} };
-      }
-      /** Get raw data returned by Twitter API. */
-      get data() {
-        return this._realData;
-      }
-      get done() {
-        return !this.canFetchNextPage(this._realData);
-      }
-      /**
-       * Iterate over currently fetched items.
-       */
-      *[Symbol.iterator]() {
-        yield* this.getItemArray();
-      }
-      /**
-       * Iterate over items "indefinitely" (until rate limit is hit / they're no more items available)
-       * This will **mutate the current instance** and fill data, metas, etc. inside this instance.
-       *
-       * If you need to handle concurrent requests, or you need to rely on immutability, please use `.fetchAndIterate()` instead.
-       */
-      async *[Symbol.asyncIterator]() {
-        yield* this.getItemArray();
-        let paginator = this;
-        let canFetchNextPage = this.canFetchNextPage(this._realData);
-        while (canFetchNextPage && this._isRateLimitOk && paginator.getItemArray().length > 0) {
-          const next = await paginator.next(this._maxResultsWhenFetchLast);
-          this.refreshInstanceFromResult({ data: next._realData, headers: {}, rateLimit: next._rateLimit }, true);
-          canFetchNextPage = this.canFetchNextPage(next._realData);
-          const items = next.getItemArray();
-          yield* items;
-          paginator = next;
-        }
-      }
-      /**
-       * Iterate over items "indefinitely" without modifying the current instance (until rate limit is hit / they're no more items available)
-       *
-       * This will **NOT** mutate the current instance, meaning that current instance will not inherit from `includes` and `meta` (v2 API only).
-       * Use `Symbol.asyncIterator` (`for-await of`) to directly access items with current instance mutation.
-       */
-      async *fetchAndIterate() {
-        for (const item of this.getItemArray()) {
-          yield [item, this];
-        }
-        let paginator = this;
-        let canFetchNextPage = this.canFetchNextPage(this._realData);
-        while (canFetchNextPage && this._isRateLimitOk && paginator.getItemArray().length > 0) {
-          const next = await paginator.next(this._maxResultsWhenFetchLast);
-          this.refreshInstanceFromResult({ data: next._realData, headers: {}, rateLimit: next._rateLimit }, true);
-          canFetchNextPage = this.canFetchNextPage(next._realData);
-          for (const item of next.getItemArray()) {
-            yield [item, next];
+        } else if (endian === "le") {
+          for (i = 0, j = 0; i < number.length; i += 3) {
+            w = number[i] | number[i + 1] << 8 | number[i + 2] << 16;
+            this.words[j] |= w << off & 67108863;
+            this.words[j + 1] = w >>> 26 - off & 67108863;
+            off += 24;
+            if (off >= 26) {
+              off -= 26;
+              j++;
+            }
           }
-          this._rateLimit = next._rateLimit;
-          paginator = next;
         }
-      }
-    };
-    exports2.TwitterPaginator = TwitterPaginator;
-    var PreviousableTwitterPaginator = class extends TwitterPaginator {
-      /**
-       * Previous page (new tweets)
-       */
-      async previous(maxResults) {
-        const queryParams = this.getPreviousQueryParams(maxResults);
-        const result = await this.makeRequest(queryParams);
-        return this.makeNewInstanceFromResult(result, queryParams);
-      }
-      /**
-       * Previous page, but in current instance.
-       */
-      async fetchPrevious(maxResults) {
-        const queryParams = this.getPreviousQueryParams(maxResults);
-        const result = await this.makeRequest(queryParams);
-        await this.refreshInstanceFromResult(result, false);
-        return this;
-      }
-    };
-    exports2.PreviousableTwitterPaginator = PreviousableTwitterPaginator;
-    exports2.default = TwitterPaginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/paginator.v1.js
-var require_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/paginator.v1.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.CursoredV1Paginator = void 0;
-    var TwitterPaginator_1 = __importDefault(require_TwitterPaginator());
-    var CursoredV1Paginator = class extends TwitterPaginator_1.default {
-      getNextQueryParams(maxResults) {
-        var _a;
-        return {
-          ...this._queryParams,
-          cursor: (_a = this._realData.next_cursor_str) !== null && _a !== void 0 ? _a : this._realData.next_cursor,
-          ...maxResults ? { count: maxResults } : {}
-        };
-      }
-      isFetchLastOver(result) {
-        return !this.canFetchNextPage(result.data);
-      }
-      canFetchNextPage(result) {
-        return !this.isNextCursorInvalid(result.next_cursor) || !this.isNextCursorInvalid(result.next_cursor_str);
-      }
-      isNextCursorInvalid(value) {
-        return value === void 0 || value === 0 || value === -1 || value === "0" || value === "-1";
-      }
-    };
-    exports2.CursoredV1Paginator = CursoredV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/dm.paginator.v1.js
-var require_dm_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/dm.paginator.v1.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.WelcomeDmV1Paginator = exports2.DmEventsV1Paginator = void 0;
-    var paginator_v1_1 = require_paginator_v1();
-    var DmEventsV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "direct_messages/events/list.json";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.events.push(...result.events);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.events.length;
-      }
-      getItemArray() {
-        return this.events;
-      }
-      /**
-       * Events returned by paginator.
-       */
-      get events() {
-        return this._realData.events;
-      }
-    };
-    exports2.DmEventsV1Paginator = DmEventsV1Paginator;
-    var WelcomeDmV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "direct_messages/welcome_messages/list.json";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.welcome_messages.push(...result.welcome_messages);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.welcome_messages.length;
-      }
-      getItemArray() {
-        return this.welcomeMessages;
-      }
-      get welcomeMessages() {
-        return this._realData.welcome_messages;
-      }
-    };
-    exports2.WelcomeDmV1Paginator = WelcomeDmV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/streaming.v1.types.js
-var require_streaming_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/streaming.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/tweet.v1.types.js
-var require_tweet_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/tweet.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.EUploadMimeType = void 0;
-    var EUploadMimeType;
-    (function(EUploadMimeType2) {
-      EUploadMimeType2["Jpeg"] = "image/jpeg";
-      EUploadMimeType2["Mp4"] = "video/mp4";
-      EUploadMimeType2["Mov"] = "video/quicktime";
-      EUploadMimeType2["Gif"] = "image/gif";
-      EUploadMimeType2["Png"] = "image/png";
-      EUploadMimeType2["Srt"] = "text/plain";
-      EUploadMimeType2["Webp"] = "image/webp";
-    })(EUploadMimeType = exports2.EUploadMimeType || (exports2.EUploadMimeType = {}));
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/entities.v1.types.js
-var require_entities_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/entities.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/user.v1.types.js
-var require_user_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/user.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/dev-utilities.v1.types.js
-var require_dev_utilities_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/dev-utilities.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/geo.v1.types.js
-var require_geo_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/geo.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/trends.v1.types.js
-var require_trends_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/trends.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/dm.v1.types.js
-var require_dm_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/dm.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.EDirectMessageEventTypeV1 = void 0;
-    var EDirectMessageEventTypeV1;
-    (function(EDirectMessageEventTypeV12) {
-      EDirectMessageEventTypeV12["Create"] = "message_create";
-      EDirectMessageEventTypeV12["WelcomeCreate"] = "welcome_message";
-    })(EDirectMessageEventTypeV1 = exports2.EDirectMessageEventTypeV1 || (exports2.EDirectMessageEventTypeV1 = {}));
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/list.v1.types.js
-var require_list_v1_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/list.v1.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v1/index.js
-var require_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v1/index.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __exportStar = exports2 && exports2.__exportStar || function(m, exports3) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports3, p)) __createBinding(exports3, m, p);
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    __exportStar(require_streaming_v1_types(), exports2);
-    __exportStar(require_tweet_v1_types(), exports2);
-    __exportStar(require_entities_v1_types(), exports2);
-    __exportStar(require_user_v1_types(), exports2);
-    __exportStar(require_dev_utilities_v1_types(), exports2);
-    __exportStar(require_geo_v1_types(), exports2);
-    __exportStar(require_trends_v1_types(), exports2);
-    __exportStar(require_dm_v1_types(), exports2);
-    __exportStar(require_list_v1_types(), exports2);
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/streaming.v2.types.js
-var require_streaming_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/streaming.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/tweet.v2.types.js
-var require_tweet_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/tweet.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/tweet.definition.v2.js
-var require_tweet_definition_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/tweet.definition.v2.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/user.v2.types.js
-var require_user_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/user.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/spaces.v2.types.js
-var require_spaces_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/spaces.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/list.v2.types.js
-var require_list_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/list.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/community.v2.types.js
-var require_community_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/community.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/media.v2.types.js
-var require_media_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/media.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/trends.v2.types.js
-var require_trends_v2_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/trends.v2.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/v2/index.js
-var require_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/v2/index.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __exportStar = exports2 && exports2.__exportStar || function(m, exports3) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports3, p)) __createBinding(exports3, m, p);
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    __exportStar(require_streaming_v2_types(), exports2);
-    __exportStar(require_tweet_v2_types(), exports2);
-    __exportStar(require_tweet_definition_v2(), exports2);
-    __exportStar(require_user_v2_types(), exports2);
-    __exportStar(require_spaces_v2_types(), exports2);
-    __exportStar(require_list_v2_types(), exports2);
-    __exportStar(require_community_v2_types(), exports2);
-    __exportStar(require_media_v2_types(), exports2);
-    __exportStar(require_trends_v2_types(), exports2);
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/errors.types.js
-var require_errors_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/errors.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.EApiV2ErrorCode = exports2.EApiV1ErrorCode = exports2.ApiResponseError = exports2.ApiPartialResponseError = exports2.ApiRequestError = exports2.ETwitterApiError = void 0;
-    var ETwitterApiError;
-    (function(ETwitterApiError2) {
-      ETwitterApiError2["Request"] = "request";
-      ETwitterApiError2["PartialResponse"] = "partial-response";
-      ETwitterApiError2["Response"] = "response";
-    })(ETwitterApiError = exports2.ETwitterApiError || (exports2.ETwitterApiError = {}));
-    var ApiError = class extends Error {
-      constructor() {
-        super(...arguments);
-        this.error = true;
-      }
-    };
-    var ApiRequestError = class extends ApiError {
-      constructor(message, options) {
-        super(message);
-        this.type = ETwitterApiError.Request;
-        Error.captureStackTrace(this, this.constructor);
-        Object.defineProperty(this, "_options", { value: options });
-      }
-      get request() {
-        return this._options.request;
-      }
-      get requestError() {
-        return this._options.error;
-      }
-      toJSON() {
-        return {
-          type: this.type,
-          error: this.requestError
-        };
-      }
-    };
-    exports2.ApiRequestError = ApiRequestError;
-    var ApiPartialResponseError = class extends ApiError {
-      constructor(message, options) {
-        super(message);
-        this.type = ETwitterApiError.PartialResponse;
-        Error.captureStackTrace(this, this.constructor);
-        Object.defineProperty(this, "_options", { value: options });
-      }
-      get request() {
-        return this._options.request;
-      }
-      get response() {
-        return this._options.response;
-      }
-      get responseError() {
-        return this._options.responseError;
-      }
-      get rawContent() {
-        return this._options.rawContent;
-      }
-      toJSON() {
-        return {
-          type: this.type,
-          error: this.responseError
-        };
-      }
-    };
-    exports2.ApiPartialResponseError = ApiPartialResponseError;
-    function getProblemName(type) {
-      return typeof type === "string" ? type.split(/[/#]/).pop() : void 0;
-    }
-    var ApiResponseError = class extends ApiError {
-      constructor(message, options) {
-        super(message);
-        this.type = ETwitterApiError.Response;
-        Error.captureStackTrace(this, this.constructor);
-        Object.defineProperty(this, "_options", { value: options });
-        this.code = options.code;
-        this.headers = options.headers;
-        this.rateLimit = options.rateLimit;
-        if (options.data && typeof options.data === "object" && "error" in options.data && !options.data.errors) {
-          const data = { ...options.data };
-          data.errors = [{
-            code: EApiV1ErrorCode.InternalError,
-            message: data.error
-          }];
-          this.data = data;
-        } else {
-          this.data = options.data;
-        }
-      }
-      get request() {
-        return this._options.request;
-      }
-      get response() {
-        return this._options.response;
-      }
-      /** Check for presence of one of given v1/v2 error codes. */
-      hasErrorCode(...codes) {
-        const errors = this.errors;
-        if ((errors === null || errors === void 0 ? void 0 : errors.length) && "code" in errors[0]) {
-          const v1errors = errors;
-          return v1errors.some((error) => codes.includes(error.code));
-        }
-        const v2errors = [this.data, ...errors !== null && errors !== void 0 ? errors : []];
-        const problems = codes.map(getProblemName);
-        return v2errors.some((error) => {
-          const problem = getProblemName(error === null || error === void 0 ? void 0 : error.type);
-          return problem !== void 0 && problems.includes(problem);
-        });
-      }
-      get errors() {
-        var _a;
-        return (_a = this.data) === null || _a === void 0 ? void 0 : _a.errors;
-      }
-      get rateLimitError() {
-        return this.code === 420 || this.code === 429;
-      }
-      get isAuthError() {
-        if (this.code === 401) {
-          return true;
-        }
-        return this.hasErrorCode(EApiV1ErrorCode.AuthTimestampInvalid, EApiV1ErrorCode.AuthenticationFail, EApiV1ErrorCode.BadAuthenticationData, EApiV1ErrorCode.InvalidOrExpiredToken);
-      }
-      toJSON() {
-        return {
-          type: this.type,
-          code: this.code,
-          error: this.data,
-          rateLimit: this.rateLimit,
-          headers: this.headers
-        };
-      }
-    };
-    exports2.ApiResponseError = ApiResponseError;
-    var EApiV1ErrorCode;
-    (function(EApiV1ErrorCode2) {
-      EApiV1ErrorCode2[EApiV1ErrorCode2["InvalidCoordinates"] = 3] = "InvalidCoordinates";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoLocationFound"] = 13] = "NoLocationFound";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["AuthenticationFail"] = 32] = "AuthenticationFail";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["InvalidOrExpiredToken"] = 89] = "InvalidOrExpiredToken";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["UnableToVerifyCredentials"] = 99] = "UnableToVerifyCredentials";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["AuthTimestampInvalid"] = 135] = "AuthTimestampInvalid";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["BadAuthenticationData"] = 215] = "BadAuthenticationData";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoUserMatch"] = 17] = "NoUserMatch";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["UserNotFound"] = 50] = "UserNotFound";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["ResourceNotFound"] = 34] = "ResourceNotFound";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetNotFound"] = 144] = "TweetNotFound";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetNotVisible"] = 179] = "TweetNotVisible";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NotAllowedResource"] = 220] = "NotAllowedResource";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["MediaIdNotFound"] = 325] = "MediaIdNotFound";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetNoLongerAvailable"] = 421] = "TweetNoLongerAvailable";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetViolatedRules"] = 422] = "TweetViolatedRules";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TargetUserSuspended"] = 63] = "TargetUserSuspended";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["YouAreSuspended"] = 64] = "YouAreSuspended";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["AccountUpdateFailed"] = 120] = "AccountUpdateFailed";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoSelfSpamReport"] = 36] = "NoSelfSpamReport";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoSelfMute"] = 271] = "NoSelfMute";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["AccountLocked"] = 326] = "AccountLocked";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["RateLimitExceeded"] = 88] = "RateLimitExceeded";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoDMRightForApp"] = 93] = "NoDMRightForApp";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["OverCapacity"] = 130] = "OverCapacity";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["InternalError"] = 131] = "InternalError";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TooManyFollowings"] = 161] = "TooManyFollowings";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetLimitExceeded"] = 185] = "TweetLimitExceeded";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["DuplicatedTweet"] = 187] = "DuplicatedTweet";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TooManySpamReports"] = 205] = "TooManySpamReports";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["RequestLooksLikeSpam"] = 226] = "RequestLooksLikeSpam";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoWriteRightForApp"] = 261] = "NoWriteRightForApp";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetActionsDisabled"] = 425] = "TweetActionsDisabled";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetRepliesRestricted"] = 433] = "TweetRepliesRestricted";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NamedParameterMissing"] = 38] = "NamedParameterMissing";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["InvalidAttachmentUrl"] = 44] = "InvalidAttachmentUrl";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetTextTooLong"] = 186] = "TweetTextTooLong";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["MissingUrlParameter"] = 195] = "MissingUrlParameter";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["NoMultipleGifs"] = 323] = "NoMultipleGifs";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["InvalidMediaIds"] = 324] = "InvalidMediaIds";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["InvalidUrl"] = 407] = "InvalidUrl";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TooManyTweetAttachments"] = 386] = "TooManyTweetAttachments";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["StatusAlreadyFavorited"] = 139] = "StatusAlreadyFavorited";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["FollowRequestAlreadySent"] = 160] = "FollowRequestAlreadySent";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["CannotUnmuteANonMutedAccount"] = 272] = "CannotUnmuteANonMutedAccount";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["TweetAlreadyRetweeted"] = 327] = "TweetAlreadyRetweeted";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["ReplyToDeletedTweet"] = 385] = "ReplyToDeletedTweet";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["DMReceiverNotFollowingYou"] = 150] = "DMReceiverNotFollowingYou";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["UnableToSendDM"] = 151] = "UnableToSendDM";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["MustAllowDMFromAnyone"] = 214] = "MustAllowDMFromAnyone";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["CannotSendDMToThisUser"] = 349] = "CannotSendDMToThisUser";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["DMTextTooLong"] = 354] = "DMTextTooLong";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["SubscriptionAlreadyExists"] = 355] = "SubscriptionAlreadyExists";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["CallbackUrlNotApproved"] = 415] = "CallbackUrlNotApproved";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["SuspendedApplication"] = 416] = "SuspendedApplication";
-      EApiV1ErrorCode2[EApiV1ErrorCode2["OobOauthIsNotAllowed"] = 417] = "OobOauthIsNotAllowed";
-    })(EApiV1ErrorCode = exports2.EApiV1ErrorCode || (exports2.EApiV1ErrorCode = {}));
-    var EApiV2ErrorCode;
-    (function(EApiV2ErrorCode2) {
-      EApiV2ErrorCode2["InvalidRequest"] = "https://api.x.com/2/problems/invalid-request";
-      EApiV2ErrorCode2["ClientForbidden"] = "https://api.x.com/2/problems/client-forbidden";
-      EApiV2ErrorCode2["UnsupportedAuthentication"] = "https://api.x.com/2/problems/unsupported-authentication";
-      EApiV2ErrorCode2["InvalidRules"] = "https://api.x.com/2/problems/invalid-rules";
-      EApiV2ErrorCode2["TooManyRules"] = "https://api.x.com/2/problems/rule-cap";
-      EApiV2ErrorCode2["RuleTooLong"] = "https://api.x.com/2/problems/rule-length";
-      EApiV2ErrorCode2["DuplicatedRules"] = "https://api.x.com/2/problems/duplicate-rules";
-      EApiV2ErrorCode2["RateLimitExceeded"] = "https://api.x.com/2/problems/rate-limit-exceeded";
-      EApiV2ErrorCode2["UsageCapped"] = "https://api.x.com/2/problems/usage-capped";
-      EApiV2ErrorCode2["InternalError"] = "https://api.x.com/2/problems/internal-error";
-      EApiV2ErrorCode2["ConnectionError"] = "https://api.x.com/2/problems/streaming-connection";
-      EApiV2ErrorCode2["ClientDisconnected"] = "https://api.x.com/2/problems/client-disconnected";
-      EApiV2ErrorCode2["TwitterDisconnectedYou"] = "https://api.x.com/2/problems/operational-disconnect";
-      EApiV2ErrorCode2["ResourceNotFound"] = "https://api.x.com/2/problems/resource-not-found";
-      EApiV2ErrorCode2["ResourceUnauthorized"] = "https://api.x.com/2/problems/not-authorized-for-resource";
-      EApiV2ErrorCode2["ResourceUnavailable"] = "https://api.x.com/2/problems/resource-unavailable";
-      EApiV2ErrorCode2["DisallowedResource"] = "https://api.x.com/2/problems/disallowed-resource";
-      EApiV2ErrorCode2["RecipientNotMessageable"] = "https://api.x.com/2/problems/recipient-not-messageable";
-      EApiV2ErrorCode2["FieldUnauthorized"] = "https://api.x.com/2/problems/field-unauthorized";
-      EApiV2ErrorCode2["NotAuthorizedForField"] = "https://api.x.com/2/problems/not-authorized-for-field";
-      EApiV2ErrorCode2["FieldHydrationFailure"] = "https://api.x.com/2/problems/field-hydration-failure";
-    })(EApiV2ErrorCode = exports2.EApiV2ErrorCode || (exports2.EApiV2ErrorCode = {}));
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/responses.types.js
-var require_responses_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/responses.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/client.types.js
-var require_client_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/client.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.ETwitterStreamEvent = void 0;
-    var ETwitterStreamEvent;
-    (function(ETwitterStreamEvent2) {
-      ETwitterStreamEvent2["Connected"] = "connected";
-      ETwitterStreamEvent2["ConnectError"] = "connect error";
-      ETwitterStreamEvent2["ConnectionError"] = "connection error";
-      ETwitterStreamEvent2["ConnectionClosed"] = "connection closed";
-      ETwitterStreamEvent2["ConnectionLost"] = "connection lost";
-      ETwitterStreamEvent2["ReconnectAttempt"] = "reconnect attempt";
-      ETwitterStreamEvent2["Reconnected"] = "reconnected";
-      ETwitterStreamEvent2["ReconnectError"] = "reconnect error";
-      ETwitterStreamEvent2["ReconnectLimitExceeded"] = "reconnect limit exceeded";
-      ETwitterStreamEvent2["DataKeepAlive"] = "data keep-alive";
-      ETwitterStreamEvent2["Data"] = "data event content";
-      ETwitterStreamEvent2["DataError"] = "data twitter error";
-      ETwitterStreamEvent2["TweetParseError"] = "data tweet parse error";
-      ETwitterStreamEvent2["Error"] = "stream error";
-    })(ETwitterStreamEvent = exports2.ETwitterStreamEvent || (exports2.ETwitterStreamEvent = {}));
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/auth.types.js
-var require_auth_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/auth.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/plugins/client.plugins.types.js
-var require_client_plugins_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/plugins/client.plugins.types.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterApiPluginResponseOverride = void 0;
-    var TwitterApiPluginResponseOverride = class {
-      constructor(value) {
-        this.value = value;
-      }
-    };
-    exports2.TwitterApiPluginResponseOverride = TwitterApiPluginResponseOverride;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/plugins/index.js
-var require_plugins = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/plugins/index.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __exportStar = exports2 && exports2.__exportStar || function(m, exports3) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports3, p)) __createBinding(exports3, m, p);
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    __exportStar(require_client_plugins_types(), exports2);
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/types/index.js
-var require_types = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/types/index.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __exportStar = exports2 && exports2.__exportStar || function(m, exports3) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports3, p)) __createBinding(exports3, m, p);
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    __exportStar(require_v1(), exports2);
-    __exportStar(require_v2(), exports2);
-    __exportStar(require_errors_types(), exports2);
-    __exportStar(require_responses_types(), exports2);
-    __exportStar(require_client_types(), exports2);
-    __exportStar(require_auth_types(), exports2);
-    __exportStar(require_plugins(), exports2);
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/settings.js
-var require_settings = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/settings.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterApiV2Settings = void 0;
-    exports2.TwitterApiV2Settings = {
-      debug: false,
-      deprecationWarnings: true,
-      logger: { log: console.log.bind(console) }
-    };
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/helpers.js
-var require_helpers = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/helpers.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.safeDeprecationWarning = exports2.hasMultipleItems = exports2.isTweetStreamV2ErrorPayload = exports2.trimUndefinedProperties = exports2.arrayWrap = exports2.sharedPromise = void 0;
-    var settings_1 = require_settings();
-    function sharedPromise(getter) {
-      const sharedPromise2 = {
-        value: void 0,
-        promise: getter().then((val) => {
-          sharedPromise2.value = val;
-          return val;
-        })
+        return this.strip();
       };
-      return sharedPromise2;
-    }
-    exports2.sharedPromise = sharedPromise;
-    function arrayWrap(value) {
-      if (Array.isArray(value)) {
-        return value;
-      }
-      return [value];
-    }
-    exports2.arrayWrap = arrayWrap;
-    function trimUndefinedProperties(object) {
-      for (const parameter of Object.keys(object)) {
-        if (object[parameter] === void 0) {
-          delete object[parameter];
-        }
-      }
-    }
-    exports2.trimUndefinedProperties = trimUndefinedProperties;
-    function isTweetStreamV2ErrorPayload(payload) {
-      return typeof payload === "object" && "errors" in payload && !("data" in payload);
-    }
-    exports2.isTweetStreamV2ErrorPayload = isTweetStreamV2ErrorPayload;
-    function hasMultipleItems(item) {
-      if (Array.isArray(item) && item.length > 1) {
-        return true;
-      }
-      return item.toString().includes(",");
-    }
-    exports2.hasMultipleItems = hasMultipleItems;
-    var deprecationWarningsCache = /* @__PURE__ */ new Set();
-    function safeDeprecationWarning(message) {
-      if (typeof console === "undefined" || !console.warn || !settings_1.TwitterApiV2Settings.deprecationWarnings) {
-        return;
-      }
-      const hash = `${message.instance}-${message.method}-${message.problem}`;
-      if (deprecationWarningsCache.has(hash)) {
-        return;
-      }
-      const formattedMsg = `[twitter-api-v2] Deprecation warning: In ${message.instance}.${message.method}() call, ${message.problem}.
-${message.resolution}.`;
-      console.warn(formattedMsg);
-      console.warn("To disable this message, import variable TwitterApiV2Settings from twitter-api-v2 and set TwitterApiV2Settings.deprecationWarnings to false.");
-      deprecationWarningsCache.add(hash);
-    }
-    exports2.safeDeprecationWarning = safeDeprecationWarning;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client-mixins/request-handler.helper.js
-var require_request_handler_helper = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client-mixins/request-handler.helper.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    }) : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar = exports2 && exports2.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-      }
-      __setModuleDefault(result, mod);
-      return result;
-    };
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.RequestHandlerHelper = void 0;
-    var https_1 = require("https");
-    var settings_1 = require_settings();
-    var TweetStream_1 = __importDefault(require_TweetStream());
-    var types_1 = require_types();
-    var zlib = __importStar(require("zlib"));
-    var stream_1 = require("stream");
-    var RequestHandlerHelper = class {
-      constructor(requestData) {
-        this.requestData = requestData;
-        this.responseData = [];
-      }
-      /* Request helpers */
-      get hrefPathname() {
-        const url = this.requestData.url;
-        return url.hostname + url.pathname;
-      }
-      isCompressionDisabled() {
-        return !this.requestData.compression || this.requestData.compression === "identity";
-      }
-      isFormEncodedEndpoint() {
-        return this.requestData.url.href.startsWith("https://api.x.com/oauth/");
-      }
-      /* Error helpers */
-      createRequestError(error) {
-        if (settings_1.TwitterApiV2Settings.debug) {
-          settings_1.TwitterApiV2Settings.logger.log("Request error:", error);
-        }
-        return new types_1.ApiRequestError("Request failed.", {
-          request: this.req,
-          error
-        });
-      }
-      createPartialResponseError(error, abortClose) {
-        const res = this.res;
-        let message = `Request failed with partial response with HTTP code ${res.statusCode}`;
-        if (abortClose) {
-          message += " (connection abruptly closed)";
+      function parseHex4Bits(string, index) {
+        var c = string.charCodeAt(index);
+        if (c >= 65 && c <= 70) {
+          return c - 55;
+        } else if (c >= 97 && c <= 102) {
+          return c - 87;
         } else {
-          message += " (parse error)";
+          return c - 48 & 15;
         }
-        return new types_1.ApiPartialResponseError(message, {
-          request: this.req,
-          response: this.res,
-          responseError: error,
-          rawContent: Buffer.concat(this.responseData).toString()
-        });
       }
-      formatV1Errors(errors) {
-        return errors.map(({ code, message }) => `${message} (Twitter code ${code})`).join(", ");
+      function parseHexByte(string, lowerBound, index) {
+        var r = parseHex4Bits(string, index);
+        if (index - 1 >= lowerBound) {
+          r |= parseHex4Bits(string, index - 1) << 4;
+        }
+        return r;
       }
-      formatV2Error({ title, detail, type }) {
-        let message = [title, detail !== title ? detail : void 0].filter(Boolean).join(": ");
-        if (type && type !== "about:blank") {
-          message += ` (see ${type})`;
+      BN.prototype._parseHex = function _parseHex(number, start, endian) {
+        this.length = Math.ceil((number.length - start) / 6);
+        this.words = new Array(this.length);
+        for (var i = 0; i < this.length; i++) {
+          this.words[i] = 0;
         }
-        return message;
+        var off = 0;
+        var j = 0;
+        var w;
+        if (endian === "be") {
+          for (i = number.length - 1; i >= start; i -= 2) {
+            w = parseHexByte(number, start, i) << off;
+            this.words[j] |= w & 67108863;
+            if (off >= 18) {
+              off -= 18;
+              j += 1;
+              this.words[j] |= w >>> 26;
+            } else {
+              off += 8;
+            }
+          }
+        } else {
+          var parseLength = number.length - start;
+          for (i = parseLength % 2 === 0 ? start + 1 : start; i < number.length; i += 2) {
+            w = parseHexByte(number, start, i) << off;
+            this.words[j] |= w & 67108863;
+            if (off >= 18) {
+              off -= 18;
+              j += 1;
+              this.words[j] |= w >>> 26;
+            } else {
+              off += 8;
+            }
+          }
+        }
+        this.strip();
+      };
+      function parseBase(str, start, end, mul) {
+        var r = 0;
+        var len = Math.min(str.length, end);
+        for (var i = start; i < len; i++) {
+          var c = str.charCodeAt(i) - 48;
+          r *= mul;
+          if (c >= 49) {
+            r += c - 49 + 10;
+          } else if (c >= 17) {
+            r += c - 17 + 10;
+          } else {
+            r += c;
+          }
+        }
+        return r;
       }
-      createResponseError({ res, data, rateLimit, code }) {
-        if (settings_1.TwitterApiV2Settings.debug) {
-          settings_1.TwitterApiV2Settings.logger.log(`Request failed with code ${code}, data:`, data);
-          settings_1.TwitterApiV2Settings.logger.log("Response headers:", res.headers);
+      BN.prototype._parseBase = function _parseBase(number, base, start) {
+        this.words = [0];
+        this.length = 1;
+        for (var limbLen = 0, limbPow = 1; limbPow <= 67108863; limbPow *= base) {
+          limbLen++;
         }
-        let errorString = `Request failed with code ${code}`;
-        const errors = data === null || data === void 0 ? void 0 : data.errors;
-        if ((errors === null || errors === void 0 ? void 0 : errors.length) && typeof errors[0] === "object" && "code" in errors[0]) {
-          errorString += " - " + this.formatV1Errors(errors);
-        } else if ((data === null || data === void 0 ? void 0 : data.title) || (data === null || data === void 0 ? void 0 : data.detail)) {
-          errorString += " - " + this.formatV2Error(data);
+        limbLen--;
+        limbPow = limbPow / base | 0;
+        var total = number.length - start;
+        var mod = total % limbLen;
+        var end = Math.min(total, total - mod) + start;
+        var word = 0;
+        for (var i = start; i < end; i += limbLen) {
+          word = parseBase(number, i, i + limbLen, base);
+          this.imuln(limbPow);
+          if (this.words[0] + word < 67108864) {
+            this.words[0] += word;
+          } else {
+            this._iaddn(word);
+          }
         }
-        return new types_1.ApiResponseError(errorString, {
-          code,
-          data,
-          headers: res.headers,
-          request: this.req,
-          response: res,
-          rateLimit
-        });
-      }
-      /* Response helpers */
-      getResponseDataStream(res) {
-        if (this.isCompressionDisabled()) {
-          return res;
+        if (mod !== 0) {
+          var pow = 1;
+          word = parseBase(number, i, number.length, base);
+          for (i = 0; i < mod; i++) {
+            pow *= base;
+          }
+          this.imuln(pow);
+          if (this.words[0] + word < 67108864) {
+            this.words[0] += word;
+          } else {
+            this._iaddn(word);
+          }
         }
-        const contentEncoding = (res.headers["content-encoding"] || "identity").trim().toLowerCase();
-        if (contentEncoding === "br") {
-          const brotli = zlib.createBrotliDecompress({
-            flush: zlib.constants.BROTLI_OPERATION_FLUSH,
-            finishFlush: zlib.constants.BROTLI_OPERATION_FLUSH
-          });
-          (0, stream_1.pipeline)(res, brotli, () => void 0);
-          return brotli;
+        this.strip();
+      };
+      BN.prototype.copy = function copy(dest) {
+        dest.words = new Array(this.length);
+        for (var i = 0; i < this.length; i++) {
+          dest.words[i] = this.words[i];
         }
-        if (contentEncoding === "gzip") {
-          const gunzip = zlib.createGunzip({
-            flush: zlib.constants.Z_SYNC_FLUSH,
-            finishFlush: zlib.constants.Z_SYNC_FLUSH
-          });
-          (0, stream_1.pipeline)(res, gunzip, () => void 0);
-          return gunzip;
+        dest.length = this.length;
+        dest.negative = this.negative;
+        dest.red = this.red;
+      };
+      BN.prototype.clone = function clone() {
+        var r = new BN(null);
+        this.copy(r);
+        return r;
+      };
+      BN.prototype._expand = function _expand(size) {
+        while (this.length < size) {
+          this.words[this.length++] = 0;
         }
-        if (contentEncoding === "deflate") {
-          const inflate = zlib.createInflate({
-            flush: zlib.constants.Z_SYNC_FLUSH,
-            finishFlush: zlib.constants.Z_SYNC_FLUSH
-          });
-          (0, stream_1.pipeline)(res, inflate, () => void 0);
-          return inflate;
+        return this;
+      };
+      BN.prototype.strip = function strip() {
+        while (this.length > 1 && this.words[this.length - 1] === 0) {
+          this.length--;
+        }
+        return this._normSign();
+      };
+      BN.prototype._normSign = function _normSign() {
+        if (this.length === 1 && this.words[0] === 0) {
+          this.negative = 0;
+        }
+        return this;
+      };
+      BN.prototype.inspect = function inspect() {
+        return (this.red ? "<BN-R: " : "<BN: ") + this.toString(16) + ">";
+      };
+      var zeros = [
+        "",
+        "0",
+        "00",
+        "000",
+        "0000",
+        "00000",
+        "000000",
+        "0000000",
+        "00000000",
+        "000000000",
+        "0000000000",
+        "00000000000",
+        "000000000000",
+        "0000000000000",
+        "00000000000000",
+        "000000000000000",
+        "0000000000000000",
+        "00000000000000000",
+        "000000000000000000",
+        "0000000000000000000",
+        "00000000000000000000",
+        "000000000000000000000",
+        "0000000000000000000000",
+        "00000000000000000000000",
+        "000000000000000000000000",
+        "0000000000000000000000000"
+      ];
+      var groupSizes = [
+        0,
+        0,
+        25,
+        16,
+        12,
+        11,
+        10,
+        9,
+        8,
+        8,
+        7,
+        7,
+        7,
+        7,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ];
+      var groupBases = [
+        0,
+        0,
+        33554432,
+        43046721,
+        16777216,
+        48828125,
+        60466176,
+        40353607,
+        16777216,
+        43046721,
+        1e7,
+        19487171,
+        35831808,
+        62748517,
+        7529536,
+        11390625,
+        16777216,
+        24137569,
+        34012224,
+        47045881,
+        64e6,
+        4084101,
+        5153632,
+        6436343,
+        7962624,
+        9765625,
+        11881376,
+        14348907,
+        17210368,
+        20511149,
+        243e5,
+        28629151,
+        33554432,
+        39135393,
+        45435424,
+        52521875,
+        60466176
+      ];
+      BN.prototype.toString = function toString(base, padding) {
+        base = base || 10;
+        padding = padding | 0 || 1;
+        var out;
+        if (base === 16 || base === "hex") {
+          out = "";
+          var off = 0;
+          var carry = 0;
+          for (var i = 0; i < this.length; i++) {
+            var w = this.words[i];
+            var word = ((w << off | carry) & 16777215).toString(16);
+            carry = w >>> 24 - off & 16777215;
+            off += 2;
+            if (off >= 26) {
+              off -= 26;
+              i--;
+            }
+            if (carry !== 0 || i !== this.length - 1) {
+              out = zeros[6 - word.length] + word + out;
+            } else {
+              out = word + out;
+            }
+          }
+          if (carry !== 0) {
+            out = carry.toString(16) + out;
+          }
+          while (out.length % padding !== 0) {
+            out = "0" + out;
+          }
+          if (this.negative !== 0) {
+            out = "-" + out;
+          }
+          return out;
+        }
+        if (base === (base | 0) && base >= 2 && base <= 36) {
+          var groupSize = groupSizes[base];
+          var groupBase = groupBases[base];
+          out = "";
+          var c = this.clone();
+          c.negative = 0;
+          while (!c.isZero()) {
+            var r = c.modn(groupBase).toString(base);
+            c = c.idivn(groupBase);
+            if (!c.isZero()) {
+              out = zeros[groupSize - r.length] + r + out;
+            } else {
+              out = r + out;
+            }
+          }
+          if (this.isZero()) {
+            out = "0" + out;
+          }
+          while (out.length % padding !== 0) {
+            out = "0" + out;
+          }
+          if (this.negative !== 0) {
+            out = "-" + out;
+          }
+          return out;
+        }
+        assert(false, "Base should be between 2 and 36");
+      };
+      BN.prototype.toNumber = function toNumber() {
+        var ret = this.words[0];
+        if (this.length === 2) {
+          ret += this.words[1] * 67108864;
+        } else if (this.length === 3 && this.words[2] === 1) {
+          ret += 4503599627370496 + this.words[1] * 67108864;
+        } else if (this.length > 2) {
+          assert(false, "Number can only safely store up to 53 bits");
+        }
+        return this.negative !== 0 ? -ret : ret;
+      };
+      BN.prototype.toJSON = function toJSON() {
+        return this.toString(16);
+      };
+      BN.prototype.toBuffer = function toBuffer(endian, length) {
+        assert(typeof Buffer2 !== "undefined");
+        return this.toArrayLike(Buffer2, endian, length);
+      };
+      BN.prototype.toArray = function toArray(endian, length) {
+        return this.toArrayLike(Array, endian, length);
+      };
+      BN.prototype.toArrayLike = function toArrayLike(ArrayType, endian, length) {
+        var byteLength = this.byteLength();
+        var reqLength = length || Math.max(1, byteLength);
+        assert(byteLength <= reqLength, "byte array longer than desired length");
+        assert(reqLength > 0, "Requested array length <= 0");
+        this.strip();
+        var littleEndian = endian === "le";
+        var res = new ArrayType(reqLength);
+        var b, i;
+        var q = this.clone();
+        if (!littleEndian) {
+          for (i = 0; i < reqLength - byteLength; i++) {
+            res[i] = 0;
+          }
+          for (i = 0; !q.isZero(); i++) {
+            b = q.andln(255);
+            q.iushrn(8);
+            res[reqLength - i - 1] = b;
+          }
+        } else {
+          for (i = 0; !q.isZero(); i++) {
+            b = q.andln(255);
+            q.iushrn(8);
+            res[i] = b;
+          }
+          for (; i < reqLength; i++) {
+            res[i] = 0;
+          }
         }
         return res;
-      }
-      detectResponseType(res) {
-        var _a, _b;
-        if (((_a = res.headers["content-type"]) === null || _a === void 0 ? void 0 : _a.includes("application/json")) || ((_b = res.headers["content-type"]) === null || _b === void 0 ? void 0 : _b.includes("application/problem+json"))) {
-          return "json";
-        } else if (this.isFormEncodedEndpoint()) {
-          return "url";
-        }
-        return "text";
-      }
-      getParsedResponse(res) {
-        const data = this.responseData;
-        const mode = this.requestData.forceParseMode || this.detectResponseType(res);
-        if (mode === "buffer") {
-          return Buffer.concat(data);
-        } else if (mode === "text") {
-          return Buffer.concat(data).toString();
-        } else if (mode === "json") {
-          const asText = Buffer.concat(data).toString();
-          return asText.length ? JSON.parse(asText) : void 0;
-        } else if (mode === "url") {
-          const asText = Buffer.concat(data).toString();
-          const formEntries = {};
-          for (const [item, value] of new URLSearchParams(asText)) {
-            formEntries[item] = value;
-          }
-          return formEntries;
-        } else {
-          return void 0;
-        }
-      }
-      getRateLimitFromResponse(res) {
-        let rateLimit = void 0;
-        if (res.headers["x-rate-limit-limit"]) {
-          rateLimit = {
-            limit: Number(res.headers["x-rate-limit-limit"]),
-            remaining: Number(res.headers["x-rate-limit-remaining"]),
-            reset: Number(res.headers["x-rate-limit-reset"])
-          };
-          if (res.headers["x-app-limit-24hour-limit"]) {
-            rateLimit.day = {
-              limit: Number(res.headers["x-app-limit-24hour-limit"]),
-              remaining: Number(res.headers["x-app-limit-24hour-remaining"]),
-              reset: Number(res.headers["x-app-limit-24hour-reset"])
-            };
-          }
-          if (res.headers["x-user-limit-24hour-limit"]) {
-            rateLimit.userDay = {
-              limit: Number(res.headers["x-user-limit-24hour-limit"]),
-              remaining: Number(res.headers["x-user-limit-24hour-remaining"]),
-              reset: Number(res.headers["x-user-limit-24hour-reset"])
-            };
-          }
-          if (this.requestData.rateLimitSaver) {
-            this.requestData.rateLimitSaver(rateLimit);
-          }
-        }
-        return rateLimit;
-      }
-      /* Request event handlers */
-      requestErrorHandler(reject, requestError) {
-        var _a, _b;
-        (_b = (_a = this.requestData).requestEventDebugHandler) === null || _b === void 0 ? void 0 : _b.call(_a, "request-error", { requestError });
-        reject(this.createRequestError(requestError));
-      }
-      timeoutErrorHandler() {
-        this.req.destroy(new Error("Request timeout."));
-      }
-      /* Response event handlers */
-      classicResponseHandler(resolve, reject, res) {
-        this.res = res;
-        const dataStream = this.getResponseDataStream(res);
-        dataStream.on("data", (chunk) => this.responseData.push(chunk));
-        dataStream.on("end", this.onResponseEndHandler.bind(this, resolve, reject));
-        dataStream.on("close", this.onResponseCloseHandler.bind(this, reject));
-        if (dataStream !== res) {
-          dataStream.on("error", this.onResponseDecompressionErrorHandler.bind(this, reject));
-        }
-        if (this.requestData.requestEventDebugHandler) {
-          this.requestData.requestEventDebugHandler("response", { res });
-          res.on("aborted", (error) => this.requestData.requestEventDebugHandler("response-aborted", { error }));
-          res.on("error", (error) => this.requestData.requestEventDebugHandler("response-error", { error }));
-          res.on("close", () => this.requestData.requestEventDebugHandler("response-close", { data: this.responseData }));
-          res.on("end", () => this.requestData.requestEventDebugHandler("response-end"));
-        }
-      }
-      onResponseEndHandler(resolve, reject) {
-        const rateLimit = this.getRateLimitFromResponse(this.res);
-        let data;
-        try {
-          data = this.getParsedResponse(this.res);
-        } catch (e) {
-          reject(this.createPartialResponseError(e, false));
-          return;
-        }
-        const code = this.res.statusCode;
-        if (code >= 400) {
-          reject(this.createResponseError({ data, res: this.res, rateLimit, code }));
-          return;
-        }
-        if (settings_1.TwitterApiV2Settings.debug) {
-          settings_1.TwitterApiV2Settings.logger.log(`[${this.requestData.options.method} ${this.hrefPathname}]: Request succeeds with code ${this.res.statusCode}`);
-          settings_1.TwitterApiV2Settings.logger.log("Response body:", data);
-        }
-        resolve({
-          data,
-          headers: this.res.headers,
-          rateLimit
-        });
-      }
-      onResponseCloseHandler(reject) {
-        const res = this.res;
-        if (res.aborted || !res.complete) {
-          return reject(this.createPartialResponseError(new Error("Response has been interrupted before response could be parsed."), true));
-        }
-      }
-      onResponseDecompressionErrorHandler(reject, error) {
-        reject(this.createPartialResponseError(error, !this.res.complete));
-      }
-      streamResponseHandler(resolve, reject, res) {
-        const code = res.statusCode;
-        if (code < 400) {
-          if (settings_1.TwitterApiV2Settings.debug) {
-            settings_1.TwitterApiV2Settings.logger.log(`[${this.requestData.options.method} ${this.hrefPathname}]: Request succeeds with code ${res.statusCode} (starting stream)`);
-          }
-          const dataStream = this.getResponseDataStream(res);
-          resolve({ req: this.req, res: dataStream, originalResponse: res, requestData: this.requestData });
-        } else {
-          this.classicResponseHandler(() => void 0, reject, res);
-        }
-      }
-      /* Wrappers for request lifecycle */
-      debugRequest() {
-        const url = this.requestData.url;
-        settings_1.TwitterApiV2Settings.logger.log(`[${this.requestData.options.method} ${this.hrefPathname}]`, this.requestData.options);
-        if (url.search) {
-          settings_1.TwitterApiV2Settings.logger.log("Request parameters:", [...url.searchParams.entries()].map(([key, value]) => `${key}: ${value}`));
-        }
-        if (this.requestData.body) {
-          settings_1.TwitterApiV2Settings.logger.log("Request body:", this.requestData.body);
-        }
-      }
-      buildRequest() {
-        var _a;
-        const url = this.requestData.url;
-        const auth = url.username ? `${url.username}:${url.password}` : void 0;
-        const headers = (_a = this.requestData.options.headers) !== null && _a !== void 0 ? _a : {};
-        if (this.requestData.compression === true || this.requestData.compression === "brotli") {
-          headers["accept-encoding"] = "br;q=1.0, gzip;q=0.8, deflate;q=0.5, *;q=0.1";
-        } else if (this.requestData.compression === "gzip") {
-          headers["accept-encoding"] = "gzip;q=1, deflate;q=0.5, *;q=0.1";
-        } else if (this.requestData.compression === "deflate") {
-          headers["accept-encoding"] = "deflate;q=1, *;q=0.1";
-        }
-        if (settings_1.TwitterApiV2Settings.debug) {
-          this.debugRequest();
-        }
-        this.req = (0, https_1.request)({
-          ...this.requestData.options,
-          // Define URL params manually, addresses dependencies error https://github.com/PLhery/node-twitter-api-v2/issues/94
-          host: url.hostname,
-          port: url.port || void 0,
-          path: url.pathname + url.search,
-          protocol: url.protocol,
-          auth,
-          headers
-        });
-      }
-      registerRequestEventDebugHandlers(req) {
-        req.on("close", () => this.requestData.requestEventDebugHandler("close"));
-        req.on("abort", () => this.requestData.requestEventDebugHandler("abort"));
-        req.on("socket", (socket) => {
-          this.requestData.requestEventDebugHandler("socket", { socket });
-          socket.on("error", (error) => this.requestData.requestEventDebugHandler("socket-error", { socket, error }));
-          socket.on("connect", () => this.requestData.requestEventDebugHandler("socket-connect", { socket }));
-          socket.on("close", (withError) => this.requestData.requestEventDebugHandler("socket-close", { socket, withError }));
-          socket.on("end", () => this.requestData.requestEventDebugHandler("socket-end", { socket }));
-          socket.on("lookup", (...data) => this.requestData.requestEventDebugHandler("socket-lookup", { socket, data }));
-          socket.on("timeout", () => this.requestData.requestEventDebugHandler("socket-timeout", { socket }));
-        });
-      }
-      makeRequest() {
-        this.buildRequest();
-        return new Promise((resolve, reject) => {
-          const req = this.req;
-          req.on("error", this.requestErrorHandler.bind(this, reject));
-          req.on("response", this.classicResponseHandler.bind(this, resolve, reject));
-          if (this.requestData.options.timeout) {
-            req.on("timeout", this.timeoutErrorHandler.bind(this));
-          }
-          if (this.requestData.requestEventDebugHandler) {
-            this.registerRequestEventDebugHandlers(req);
-          }
-          if (this.requestData.body) {
-            req.write(this.requestData.body);
-          }
-          req.end();
-        });
-      }
-      async makeRequestAsStream() {
-        const { req, res, requestData, originalResponse } = await this.makeRequestAndResolveWhenReady();
-        return new TweetStream_1.default(requestData, { req, res, originalResponse });
-      }
-      makeRequestAndResolveWhenReady() {
-        this.buildRequest();
-        return new Promise((resolve, reject) => {
-          const req = this.req;
-          req.on("error", this.requestErrorHandler.bind(this, reject));
-          req.on("response", this.streamResponseHandler.bind(this, resolve, reject));
-          if (this.requestData.body) {
-            req.write(this.requestData.body);
-          }
-          req.end();
-        });
-      }
-    };
-    exports2.RequestHandlerHelper = RequestHandlerHelper;
-    exports2.default = RequestHandlerHelper;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/stream/TweetStreamEventCombiner.js
-var require_TweetStreamEventCombiner = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/stream/TweetStreamEventCombiner.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TweetStreamEventCombiner = void 0;
-    var events_1 = require("events");
-    var types_1 = require_types();
-    var TweetStreamEventCombiner = class extends events_1.EventEmitter {
-      constructor(stream) {
-        super();
-        this.stream = stream;
-        this.stack = [];
-        this.onStreamData = this.onStreamData.bind(this);
-        this.onStreamError = this.onStreamError.bind(this);
-        this.onConnectionLost = this.onConnectionLost.bind(this);
-        this.onReconnectLimitExceeded = this.onReconnectLimitExceeded.bind(this);
-        this.onStreamClosed = this.onStreamClosed.bind(this);
-        this.onceNewEvent = this.once.bind(this, "event");
-        stream.on(types_1.ETwitterStreamEvent.Data, this.onStreamData);
-        stream.on(types_1.ETwitterStreamEvent.TweetParseError, this.onStreamError);
-        stream.on(types_1.ETwitterStreamEvent.ConnectionError, this.onConnectionLost);
-        stream.on(types_1.ETwitterStreamEvent.ConnectionLost, this.onConnectionLost);
-        stream.on(types_1.ETwitterStreamEvent.ReconnectLimitExceeded, this.onReconnectLimitExceeded);
-        stream.on(types_1.ETwitterStreamEvent.ConnectionClosed, this.onStreamClosed);
-      }
-      /** Returns a new `Promise` that will `resolve` on next event (data, error or end of the stream). */
-      nextEvent() {
-        return new Promise(this.onceNewEvent);
-      }
-      /** Returns `true` if there's something in the stack. */
-      hasStack() {
-        return this.stack.length > 0;
-      }
-      /** Returns stacked data events, and clean the stack. */
-      popStack() {
-        const stack = this.stack;
-        this.stack = [];
-        return stack;
-      }
-      /** Returns why the iteration ends, once it has to. */
-      getEnding() {
-        return this.ending;
-      }
-      /** Ends the iteration once the stack is empty. The first ending wins. */
-      end(ending = {}) {
-        if (!this.ending) {
-          this.ending = ending;
-        }
-        this.emit("event");
-      }
-      /** Cleanup all the listeners attached on stream. */
-      destroy() {
-        this.removeAllListeners();
-        this.stream.off(types_1.ETwitterStreamEvent.Data, this.onStreamData);
-        this.stream.off(types_1.ETwitterStreamEvent.TweetParseError, this.onStreamError);
-        this.stream.off(types_1.ETwitterStreamEvent.ConnectionError, this.onConnectionLost);
-        this.stream.off(types_1.ETwitterStreamEvent.ConnectionLost, this.onConnectionLost);
-        this.stream.off(types_1.ETwitterStreamEvent.ReconnectLimitExceeded, this.onReconnectLimitExceeded);
-        this.stream.off(types_1.ETwitterStreamEvent.ConnectionClosed, this.onStreamClosed);
-      }
-      onStreamData(payload) {
-        if (this.ending) {
-          return;
-        }
-        this.stack.push(payload);
-        this.emit("event");
-      }
-      onStreamError(error) {
-        this.end({ error });
-      }
-      onConnectionLost(error) {
-        if (!this.stream.autoReconnect) {
-          this.end({ error: error !== null && error !== void 0 ? error : new Error(`Connection lost: nothing received for ${this.stream.keepAliveTimeoutMs}ms.`) });
-        }
-      }
-      onReconnectLimitExceeded() {
-        this.end({ error: new Error("Connection closed: reconnect limit exceeded.") });
-      }
-      onStreamClosed() {
-        this.end();
-      }
-    };
-    exports2.TweetStreamEventCombiner = TweetStreamEventCombiner;
-    exports2.default = TweetStreamEventCombiner;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/stream/TweetStreamParser.js
-var require_TweetStreamParser = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/stream/TweetStreamParser.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.EStreamParserEvent = void 0;
-    var events_1 = require("events");
-    var TweetStreamParser = class extends events_1.EventEmitter {
-      constructor() {
-        super(...arguments);
-        this.currentMessage = "";
-      }
-      // Code partially belongs to twitter-stream-api for this
-      // https://github.com/trygve-lie/twitter-stream-api/blob/master/lib/parser.js
-      push(chunk) {
-        this.currentMessage += chunk;
-        chunk = this.currentMessage;
-        const size = chunk.length;
-        let start = 0;
-        let offset = 0;
-        while (offset < size) {
-          if (chunk.slice(offset, offset + 2) === "\r\n") {
-            const piece = chunk.slice(start, offset);
-            start = offset += 2;
-            if (!piece.length) {
-              continue;
-            }
-            try {
-              const payload = JSON.parse(piece);
-              if (payload) {
-                this.emit(EStreamParserEvent.ParsedData, payload);
-                continue;
-              }
-            } catch (error) {
-              this.emit(EStreamParserEvent.ParseError, error);
-            }
-          }
-          offset++;
-        }
-        this.currentMessage = chunk.slice(start, size);
-      }
-      /** Reset the currently stored message (f.e. on connection reset) */
-      reset() {
-        this.currentMessage = "";
-      }
-    };
-    exports2.default = TweetStreamParser;
-    var EStreamParserEvent;
-    (function(EStreamParserEvent2) {
-      EStreamParserEvent2["ParsedData"] = "parsed data";
-      EStreamParserEvent2["ParseError"] = "parse error";
-    })(EStreamParserEvent = exports2.EStreamParserEvent || (exports2.EStreamParserEvent = {}));
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/stream/TweetStream.js
-var require_TweetStream = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/stream/TweetStream.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    }) : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar = exports2 && exports2.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-      }
-      __setModuleDefault(result, mod);
-      return result;
-    };
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TweetStream = void 0;
-    var events_1 = require("events");
-    var string_decoder_1 = require("string_decoder");
-    var request_handler_helper_1 = __importDefault(require_request_handler_helper());
-    var types_1 = require_types();
-    var TweetStreamEventCombiner_1 = __importDefault(require_TweetStreamEventCombiner());
-    var TweetStreamParser_1 = __importStar(require_TweetStreamParser());
-    var basicRetriesAttempt = [5, 15, 30, 60, 90, 120, 180, 300, 600, 900];
-    var basicReconnectRetry = (tryOccurrence) => tryOccurrence > basicRetriesAttempt.length ? 901e3 : basicRetriesAttempt[tryOccurrence - 1] * 1e3;
-    var TweetStream = class extends events_1.EventEmitter {
-      constructor(requestData, connection) {
-        super();
-        this.requestData = requestData;
-        this.autoReconnect = false;
-        this.autoReconnectRetries = 5;
-        this.keepAliveTimeoutMs = 1e3 * 120;
-        this.nextRetryTimeout = basicReconnectRetry;
-        this.parser = new TweetStreamParser_1.default();
-        this.connectionProcessRunning = false;
-        this.closed = false;
-        this.eventCombiners = /* @__PURE__ */ new Set();
-        this.onKeepAliveTimeout = this.onKeepAliveTimeout.bind(this);
-        this.initEventsFromParser();
-        if (connection) {
-          this.req = connection.req;
-          this.res = connection.res;
-          this.originalResponse = connection.originalResponse;
-          this.initEventsFromRequest();
-        }
-      }
-      on(event, handler2) {
-        return super.on(event, handler2);
-      }
-      initEventsFromRequest() {
-        if (!this.req || !this.res) {
-          throw new Error("TweetStream error: You cannot init TweetStream without a request and response object.");
-        }
-        const errorHandler = (err) => {
-          this.emit(types_1.ETwitterStreamEvent.ConnectionError, err);
-          this.emit(types_1.ETwitterStreamEvent.Error, {
-            type: types_1.ETwitterStreamEvent.ConnectionError,
-            error: err,
-            message: "Connection lost or closed by Twitter."
-          });
-          this.onConnectionError();
-        };
-        this.req.on("error", errorHandler);
-        this.res.on("error", errorHandler);
-        this.res.on("close", () => errorHandler(new Error("Connection closed by Twitter.")));
-        const decoder2 = new string_decoder_1.StringDecoder("utf8");
-        this.res.on("data", (chunk) => {
-          this.resetKeepAliveTimeout();
-          const text = decoder2.write(chunk);
-          if (text === "\r\n") {
-            this.emit(types_1.ETwitterStreamEvent.DataKeepAlive);
-          }
-          this.parser.push(text);
-        });
-        this.resetKeepAliveTimeout();
-      }
-      initEventsFromParser() {
-        const payloadIsError = this.requestData.payloadIsError;
-        this.parser.on(TweetStreamParser_1.EStreamParserEvent.ParsedData, (eventData) => {
-          if (payloadIsError && payloadIsError(eventData)) {
-            this.emit(types_1.ETwitterStreamEvent.DataError, eventData);
-            this.emit(types_1.ETwitterStreamEvent.Error, {
-              type: types_1.ETwitterStreamEvent.DataError,
-              error: eventData,
-              message: "Twitter sent a payload that is detected as an error payload."
-            });
-          } else {
-            this.emit(types_1.ETwitterStreamEvent.Data, eventData);
-          }
-        });
-        this.parser.on(TweetStreamParser_1.EStreamParserEvent.ParseError, (error) => {
-          this.emit(types_1.ETwitterStreamEvent.TweetParseError, error);
-          this.emit(types_1.ETwitterStreamEvent.Error, {
-            type: types_1.ETwitterStreamEvent.TweetParseError,
-            error,
-            message: "Failed to parse stream data."
-          });
-        });
-      }
-      resetKeepAliveTimeout() {
-        this.unbindKeepAliveTimeout();
-        if (this.keepAliveTimeoutMs !== Infinity) {
-          this.keepAliveTimeout = setTimeout(this.onKeepAliveTimeout, this.keepAliveTimeoutMs);
-        }
-      }
-      onKeepAliveTimeout() {
-        this.emit(types_1.ETwitterStreamEvent.ConnectionLost);
-        this.onConnectionError();
-      }
-      unbindTimeouts() {
-        this.unbindRetryTimeout();
-        this.unbindKeepAliveTimeout();
-      }
-      unbindKeepAliveTimeout() {
-        if (this.keepAliveTimeout) {
-          clearTimeout(this.keepAliveTimeout);
-          this.keepAliveTimeout = void 0;
-        }
-      }
-      unbindRetryTimeout() {
-        if (this.retryTimeout) {
-          clearTimeout(this.retryTimeout);
-          this.retryTimeout = void 0;
-        }
-      }
-      closeWithoutEmit() {
-        this.unbindTimeouts();
-        if (this.res) {
-          this.res.removeAllListeners();
-          this.res.destroy();
-        }
-        if (this.req) {
-          this.req.removeAllListeners();
-          this.req.destroy();
-        }
-      }
-      /** Terminate connection to Twitter. */
-      close() {
-        this.closed = true;
-        this.emit(types_1.ETwitterStreamEvent.ConnectionClosed);
-        this.closeWithoutEmit();
-      }
-      /** Unbind all listeners, and close connection. */
-      destroy() {
-        this.removeAllListeners();
-        this.close();
-        for (const eventCombiner of this.eventCombiners) {
-          eventCombiner.end();
-        }
-      }
-      /**
-       * Make a new request that creates a new `TweetStream` instance with
-       * the same parameters, and bind current listeners to new stream.
-       */
-      async clone() {
-        const newRequest = new request_handler_helper_1.default(this.requestData);
-        const newStream = await newRequest.makeRequestAsStream();
-        const listenerNames = this.eventNames();
-        for (const listener of listenerNames) {
-          const callbacks = this.listeners(listener);
-          for (const callback of callbacks) {
-            newStream.on(listener, callback);
-          }
-        }
-        return newStream;
-      }
-      /** Start initial stream connection, setup options on current instance and returns itself. */
-      async connect(options = {}) {
-        if (typeof options.autoReconnect !== "undefined") {
-          this.autoReconnect = options.autoReconnect;
-        }
-        if (typeof options.autoReconnectRetries !== "undefined") {
-          this.autoReconnectRetries = options.autoReconnectRetries === "unlimited" ? Infinity : options.autoReconnectRetries;
-        }
-        if (typeof options.keepAliveTimeout !== "undefined") {
-          this.keepAliveTimeoutMs = options.keepAliveTimeout === "disable" ? Infinity : options.keepAliveTimeout;
-        }
-        if (typeof options.nextRetryTimeout !== "undefined") {
-          this.nextRetryTimeout = options.nextRetryTimeout;
-        }
-        this.unbindTimeouts();
-        try {
-          await this.reconnect();
-        } catch (e) {
-          this.emit(types_1.ETwitterStreamEvent.ConnectError, 0);
-          this.emit(types_1.ETwitterStreamEvent.Error, {
-            type: types_1.ETwitterStreamEvent.ConnectError,
-            error: e,
-            message: "Connect error - Initial connection just failed."
-          });
-          if (this.autoReconnect) {
-            this.makeAutoReconnectRetry(0, e);
-          } else {
-            throw e;
-          }
-        }
-        return this;
-      }
-      /** Make a new request to (re)connect to Twitter. */
-      async reconnect() {
-        if (this.connectionProcessRunning) {
-          throw new Error("Connection process is already running.");
-        }
-        this.connectionProcessRunning = true;
-        this.closed = false;
-        try {
-          let initialConnection = true;
-          if (this.req) {
-            initialConnection = false;
-            this.closeWithoutEmit();
-          }
-          const { req, res, originalResponse } = await new request_handler_helper_1.default(this.requestData).makeRequestAndResolveWhenReady();
-          if (this.closed) {
-            res.destroy();
-            req.destroy();
-            return;
-          }
-          this.req = req;
-          this.res = res;
-          this.originalResponse = originalResponse;
-          this.emit(initialConnection ? types_1.ETwitterStreamEvent.Connected : types_1.ETwitterStreamEvent.Reconnected);
-          this.parser.reset();
-          this.initEventsFromRequest();
-        } finally {
-          this.connectionProcessRunning = false;
-        }
-      }
-      async onConnectionError(retryOccurrence = 0) {
-        this.unbindTimeouts();
-        this.closeWithoutEmit();
-        if (this.closed) {
-          return;
-        }
-        if (!this.autoReconnect) {
-          this.emit(types_1.ETwitterStreamEvent.ConnectionClosed);
-          return;
-        }
-        if (retryOccurrence >= this.autoReconnectRetries) {
-          this.emit(types_1.ETwitterStreamEvent.ReconnectLimitExceeded);
-          this.emit(types_1.ETwitterStreamEvent.ConnectionClosed);
-          return;
-        }
-        try {
-          this.emit(types_1.ETwitterStreamEvent.ReconnectAttempt, retryOccurrence);
-          if (this.closed) {
-            return;
-          }
-          await this.reconnect();
-        } catch (e) {
-          if (this.closed) {
-            return;
-          }
-          this.emit(types_1.ETwitterStreamEvent.ReconnectError, retryOccurrence);
-          this.emit(types_1.ETwitterStreamEvent.Error, {
-            type: types_1.ETwitterStreamEvent.ReconnectError,
-            error: e,
-            message: `Reconnect error - ${retryOccurrence + 1} attempts made yet.`
-          });
-          this.makeAutoReconnectRetry(retryOccurrence, e);
-        }
-      }
-      makeAutoReconnectRetry(retryOccurrence, error) {
-        if (this.closed) {
-          return;
-        }
-        const nextRetry = this.nextRetryTimeout(retryOccurrence + 1, error);
-        this.retryTimeout = setTimeout(() => {
-          this.onConnectionError(retryOccurrence + 1);
-        }, nextRetry);
-      }
-      async *[Symbol.asyncIterator]() {
-        if (this.closed) {
-          return;
-        }
-        if ((!this.req || this.req.destroyed) && !this.connectionProcessRunning && !this.retryTimeout) {
-          throw new Error("Connection closed");
-        }
-        const eventCombiner = new TweetStreamEventCombiner_1.default(this);
-        this.eventCombiners.add(eventCombiner);
-        try {
-          while (true) {
-            if (eventCombiner.hasStack()) {
-              yield* eventCombiner.popStack();
-              continue;
-            }
-            const ending = eventCombiner.getEnding();
-            if (ending) {
-              if (ending.error) {
-                throw ending.error;
-              }
-              return;
-            }
-            await eventCombiner.nextEvent();
-          }
-        } finally {
-          this.eventCombiners.delete(eventCombiner);
-          eventCombiner.destroy();
-        }
-      }
-    };
-    exports2.TweetStream = TweetStream;
-    exports2.default = TweetStream;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/plugins/helpers.js
-var require_helpers2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/plugins/helpers.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.applyResponseHooks = exports2.hasRequestErrorPlugins = void 0;
-    var types_1 = require_types();
-    function hasRequestErrorPlugins(client2) {
-      var _a;
-      if (!((_a = client2.clientSettings.plugins) === null || _a === void 0 ? void 0 : _a.length)) {
-        return false;
-      }
-      for (const plugin of client2.clientSettings.plugins) {
-        if (plugin.onRequestError || plugin.onResponseError) {
-          return true;
-        }
-      }
-      return false;
-    }
-    exports2.hasRequestErrorPlugins = hasRequestErrorPlugins;
-    async function applyResponseHooks(requestParams, computedParams, requestOptions, error) {
-      let override;
-      if (error instanceof types_1.ApiRequestError || error instanceof types_1.ApiPartialResponseError) {
-        override = await this.applyPluginMethod("onRequestError", {
-          client: this,
-          url: this.getUrlObjectFromUrlString(requestParams.url),
-          params: requestParams,
-          computedParams,
-          requestOptions,
-          error
-        });
-      } else if (error instanceof types_1.ApiResponseError) {
-        override = await this.applyPluginMethod("onResponseError", {
-          client: this,
-          url: this.getUrlObjectFromUrlString(requestParams.url),
-          params: requestParams,
-          computedParams,
-          requestOptions,
-          error
-        });
-      }
-      if (override && override instanceof types_1.TwitterApiPluginResponseOverride) {
-        return override.value;
-      }
-      return Promise.reject(error);
-    }
-    exports2.applyResponseHooks = applyResponseHooks;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client-mixins/oauth1.helper.js
-var require_oauth1_helper = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client-mixins/oauth1.helper.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    }) : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar = exports2 && exports2.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-      }
-      __setModuleDefault(result, mod);
-      return result;
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.OAuth1Helper = void 0;
-    var crypto = __importStar(require("crypto"));
-    var OAuth1Helper = class _OAuth1Helper {
-      constructor(options) {
-        this.nonceLength = 32;
-        this.consumerKeys = options.consumerKeys;
-      }
-      static percentEncode(str) {
-        return encodeURIComponent(str).replace(/!/g, "%21").replace(/\*/g, "%2A").replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29");
-      }
-      hash(base, key) {
-        return crypto.createHmac("sha1", key).update(base).digest("base64");
-      }
-      authorize(request, accessTokens = {}) {
-        const oauthInfo = {
-          oauth_consumer_key: this.consumerKeys.key,
-          oauth_nonce: this.getNonce(),
-          oauth_signature_method: "HMAC-SHA1",
-          oauth_timestamp: this.getTimestamp(),
-          oauth_version: "1.0"
-        };
-        if (accessTokens.key !== void 0) {
-          oauthInfo.oauth_token = accessTokens.key;
-        }
-        if (!request.data) {
-          request.data = {};
-        }
-        oauthInfo.oauth_signature = this.getSignature(request, accessTokens.secret, oauthInfo);
-        return oauthInfo;
-      }
-      toHeader(oauthInfo) {
-        const sorted = sortObject(oauthInfo);
-        let header_value = "OAuth ";
-        for (const element of sorted) {
-          if (element.key.indexOf("oauth_") !== 0) {
-            continue;
-          }
-          header_value += _OAuth1Helper.percentEncode(element.key) + '="' + _OAuth1Helper.percentEncode(element.value) + '",';
-        }
-        return {
-          // Remove the last ,
-          Authorization: header_value.slice(0, header_value.length - 1)
-        };
-      }
-      getNonce() {
-        return crypto.randomBytes(Math.ceil(this.nonceLength * 3 / 4)).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_").slice(0, this.nonceLength);
-      }
-      getTimestamp() {
-        return Math.trunc((/* @__PURE__ */ new Date()).getTime() / 1e3);
-      }
-      getSignature(request, tokenSecret, oauthInfo) {
-        return this.hash(this.getBaseString(request, oauthInfo), this.getSigningKey(tokenSecret));
-      }
-      getSigningKey(tokenSecret) {
-        return _OAuth1Helper.percentEncode(this.consumerKeys.secret) + "&" + _OAuth1Helper.percentEncode(tokenSecret || "");
-      }
-      getBaseString(request, oauthInfo) {
-        return request.method.toUpperCase() + "&" + _OAuth1Helper.percentEncode(this.getBaseUrl(request.url)) + "&" + _OAuth1Helper.percentEncode(this.getParameterString(request, oauthInfo));
-      }
-      getParameterString(request, oauthInfo) {
-        const baseStringData = sortObject(percentEncodeData(mergeObject(oauthInfo, mergeObject(request.data, deParamUrl(request.url)))));
-        let dataStr = "";
-        for (const { key, value } of baseStringData) {
-          if (value && Array.isArray(value)) {
-            value.sort();
-            let valString = "";
-            value.forEach((item, i) => {
-              valString += key + "=" + item;
-              if (i < value.length) {
-                valString += "&";
-              }
-            });
-            dataStr += valString;
-          } else {
-            dataStr += key + "=" + value + "&";
-          }
-        }
-        return dataStr.slice(0, dataStr.length - 1);
-      }
-      getBaseUrl(url) {
-        return url.split("?")[0];
-      }
-    };
-    exports2.OAuth1Helper = OAuth1Helper;
-    exports2.default = OAuth1Helper;
-    function mergeObject(obj1, obj2) {
-      return {
-        ...obj1 || {},
-        ...obj2 || {}
       };
-    }
-    function sortObject(data) {
-      return Object.keys(data).sort().map((key) => ({ key, value: data[key] }));
-    }
-    function deParam(string) {
-      const split = string.split("&");
-      const data = {};
-      for (const coupleKeyValue of split) {
-        const [key, value = ""] = coupleKeyValue.split("=");
-        if (data[key]) {
-          if (!Array.isArray(data[key])) {
-            data[key] = [data[key]];
-          }
-          data[key].push(decodeURIComponent(value));
-        } else {
-          data[key] = decodeURIComponent(value);
-        }
-      }
-      return data;
-    }
-    function deParamUrl(url) {
-      const tmp = url.split("?");
-      if (tmp.length === 1)
-        return {};
-      return deParam(tmp[1]);
-    }
-    function percentEncodeData(data) {
-      const result = {};
-      for (const key in data) {
-        let value = data[key];
-        if (value && Array.isArray(value)) {
-          value = value.map((v) => OAuth1Helper.percentEncode(v));
-        } else {
-          value = OAuth1Helper.percentEncode(value);
-        }
-        result[OAuth1Helper.percentEncode(key)] = value;
-      }
-      return result;
-    }
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client-mixins/form-data.helper.js
-var require_form_data_helper = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client-mixins/form-data.helper.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.FormDataHelper = void 0;
-    var helpers_1 = require_helpers();
-    var FormDataHelper = class _FormDataHelper {
-      constructor() {
-        this._boundary = "";
-        this._chunks = [];
-      }
-      bodyAppend(...values) {
-        const allAsBuffer = values.map((val) => val instanceof Buffer ? val : Buffer.from(val));
-        this._chunks.push(...allAsBuffer);
-      }
-      append(field, value, contentType) {
-        const convertedValue = value instanceof Buffer ? value : value.toString();
-        const header = this.getMultipartHeader(field, convertedValue, contentType);
-        this.bodyAppend(header, convertedValue, _FormDataHelper.LINE_BREAK);
-      }
-      getHeaders() {
-        return {
-          "content-type": "multipart/form-data; boundary=" + this.getBoundary()
+      if (Math.clz32) {
+        BN.prototype._countBits = function _countBits(w) {
+          return 32 - Math.clz32(w);
         };
-      }
-      /** Length of form-data (including footer length). */
-      getLength() {
-        return this._chunks.reduce((acc, cur) => acc + cur.length, this.getMultipartFooter().length);
-      }
-      getBuffer() {
-        const allChunks = [...this._chunks, this.getMultipartFooter()];
-        const totalBuffer = Buffer.alloc(this.getLength());
-        let i = 0;
-        for (const chunk of allChunks) {
-          for (let j = 0; j < chunk.length; i++, j++) {
-            totalBuffer[i] = chunk[j];
-          }
-        }
-        return totalBuffer;
-      }
-      getBoundary() {
-        if (!this._boundary) {
-          this.generateBoundary();
-        }
-        return this._boundary;
-      }
-      generateBoundary() {
-        let boundary = "--------------------------";
-        for (let i = 0; i < 24; i++) {
-          boundary += Math.floor(Math.random() * 10).toString(16);
-        }
-        this._boundary = boundary;
-      }
-      getMultipartHeader(field, value, contentType) {
-        if (!contentType) {
-          contentType = value instanceof Buffer ? _FormDataHelper.DEFAULT_CONTENT_TYPE : "";
-        }
-        const headers = {
-          "Content-Disposition": ["form-data", `name="${field}"`],
-          "Content-Type": contentType
-        };
-        let contents = "";
-        for (const [prop, header] of Object.entries(headers)) {
-          if (!header.length) {
-            continue;
-          }
-          contents += prop + ": " + (0, helpers_1.arrayWrap)(header).join("; ") + _FormDataHelper.LINE_BREAK;
-        }
-        return "--" + this.getBoundary() + _FormDataHelper.LINE_BREAK + contents + _FormDataHelper.LINE_BREAK;
-      }
-      getMultipartFooter() {
-        if (this._footerChunk) {
-          return this._footerChunk;
-        }
-        return this._footerChunk = Buffer.from("--" + this.getBoundary() + "--" + _FormDataHelper.LINE_BREAK);
-      }
-    };
-    exports2.FormDataHelper = FormDataHelper;
-    FormDataHelper.LINE_BREAK = "\r\n";
-    FormDataHelper.DEFAULT_CONTENT_TYPE = "application/octet-stream";
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client-mixins/request-param.helper.js
-var require_request_param_helper = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client-mixins/request-param.helper.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.RequestParamHelpers = void 0;
-    var form_data_helper_1 = require_form_data_helper();
-    var oauth1_helper_1 = __importDefault(require_oauth1_helper());
-    var RequestParamHelpers = class {
-      static formatQueryToString(query) {
-        const formattedQuery = {};
-        for (const prop in query) {
-          if (typeof query[prop] === "string") {
-            formattedQuery[prop] = query[prop];
-          } else if (typeof query[prop] !== "undefined") {
-            formattedQuery[prop] = String(query[prop]);
-          }
-        }
-        return formattedQuery;
-      }
-      static autoDetectBodyType(url) {
-        if (url.pathname.startsWith("/2/") || url.pathname.startsWith("/labs/2/")) {
-          if (url.password.startsWith("/2/oauth2")) {
-            return "url";
-          }
-          return "json";
-        }
-        if (url.hostname === "upload.x.com") {
-          if (url.pathname === "/1.1/media/upload.json") {
-            return "form-data";
-          }
-          return "json";
-        }
-        const endpoint = url.pathname.split("/1.1/", 2)[1];
-        if (this.JSON_1_1_ENDPOINTS.has(endpoint)) {
-          return "json";
-        }
-        return "url";
-      }
-      static addQueryParamsToUrl(url, query) {
-        const queryEntries = Object.entries(query);
-        if (queryEntries.length) {
-          let search = "";
-          for (const [key, value] of queryEntries) {
-            search += (search.length ? "&" : "?") + `${oauth1_helper_1.default.percentEncode(key)}=${oauth1_helper_1.default.percentEncode(value)}`;
-          }
-          url.search = search;
-        }
-      }
-      static constructBodyParams(body, headers, mode) {
-        if (body instanceof Buffer) {
-          return body;
-        }
-        if (mode === "json") {
-          if (!headers["content-type"]) {
-            headers["content-type"] = "application/json;charset=UTF-8";
-          }
-          return JSON.stringify(body);
-        } else if (mode === "url") {
-          if (!headers["content-type"]) {
-            headers["content-type"] = "application/x-www-form-urlencoded;charset=UTF-8";
-          }
-          if (Object.keys(body).length) {
-            return new URLSearchParams(body).toString().replace(/\*/g, "%2A");
-          }
-          return "";
-        } else if (mode === "raw") {
-          throw new Error("You can only use raw body mode with Buffers. To give a string, use Buffer.from(str).");
-        } else {
-          const form = new form_data_helper_1.FormDataHelper();
-          for (const parameter in body) {
-            form.append(parameter, body[parameter]);
-          }
-          if (!headers["content-type"]) {
-            const formHeaders = form.getHeaders();
-            headers["content-type"] = formHeaders["content-type"];
-          }
-          return form.getBuffer();
-        }
-      }
-      static setBodyLengthHeader(options, body) {
-        var _a;
-        options.headers = (_a = options.headers) !== null && _a !== void 0 ? _a : {};
-        if (typeof body === "string") {
-          options.headers["content-length"] = Buffer.byteLength(body);
-        } else {
-          options.headers["content-length"] = body.length;
-        }
-      }
-      static isOAuthSerializable(item) {
-        return !(item instanceof Buffer);
-      }
-      static mergeQueryAndBodyForOAuth(query, body) {
-        const parameters = {};
-        for (const prop in query) {
-          parameters[prop] = query[prop];
-        }
-        if (this.isOAuthSerializable(body)) {
-          for (const prop in body) {
-            const bodyProp = body[prop];
-            if (this.isOAuthSerializable(bodyProp)) {
-              parameters[prop] = typeof bodyProp === "object" && bodyProp !== null && "toString" in bodyProp ? bodyProp.toString() : bodyProp;
-            }
-          }
-        }
-        return parameters;
-      }
-      static moveUrlQueryParamsIntoObject(url, query) {
-        for (const [param, value] of url.searchParams) {
-          query[param] = value;
-        }
-        url.search = "";
-        return url;
-      }
-      /**
-       * Replace URL parameters available in pathname, like `:id`, with data given in `parameters`:
-       * `https://x.com/:id.json` + `{ id: '20' }` => `https://x.com/20.json`
-       */
-      static applyRequestParametersToUrl(url, parameters) {
-        url.pathname = url.pathname.replace(/:([A-Z_-]+)/ig, (fullMatch, paramName) => {
-          if (parameters[paramName] === void 0) {
-            return fullMatch;
-          }
-          const value = String(parameters[paramName]);
-          if (value === "." || value === "..") {
-            throw new Error(`Invalid value for URL parameter ${paramName}: ${value}`);
-          }
-          return encodeURIComponent(value);
-        });
-        return url;
-      }
-    };
-    exports2.RequestParamHelpers = RequestParamHelpers;
-    RequestParamHelpers.JSON_1_1_ENDPOINTS = /* @__PURE__ */ new Set([
-      "direct_messages/events/new.json",
-      "direct_messages/welcome_messages/new.json",
-      "direct_messages/welcome_messages/rules/new.json",
-      "media/metadata/create.json",
-      "collections/entries/curate.json"
-    ]);
-    exports2.default = RequestParamHelpers;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client-mixins/oauth2.helper.js
-var require_oauth2_helper = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client-mixins/oauth2.helper.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    }) : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar = exports2 && exports2.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-      }
-      __setModuleDefault(result, mod);
-      return result;
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.OAuth2Helper = void 0;
-    var crypto = __importStar(require("crypto"));
-    var OAuth2Helper = class {
-      static getCodeVerifier() {
-        return this.generateRandomString(128);
-      }
-      static getCodeChallengeFromVerifier(verifier) {
-        return this.escapeBase64Url(crypto.createHash("sha256").update(verifier).digest("base64"));
-      }
-      static getAuthHeader(clientId, clientSecret) {
-        const key = encodeURIComponent(clientId) + ":" + encodeURIComponent(clientSecret);
-        return Buffer.from(key).toString("base64");
-      }
-      static generateRandomString(length) {
-        return this.escapeBase64Url(crypto.randomBytes(Math.ceil(length * 3 / 4)).toString("base64")).slice(0, length);
-      }
-      static escapeBase64Url(string) {
-        return string.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-      }
-    };
-    exports2.OAuth2Helper = OAuth2Helper;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client-mixins/request-maker.mixin.js
-var require_request_maker_mixin = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client-mixins/request-maker.mixin.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.ClientRequestMaker = void 0;
-    var types_1 = require_types();
-    var TweetStream_1 = __importDefault(require_TweetStream());
-    var helpers_1 = require_helpers2();
-    var helpers_2 = require_helpers();
-    var oauth1_helper_1 = __importDefault(require_oauth1_helper());
-    var request_handler_helper_1 = __importDefault(require_request_handler_helper());
-    var request_param_helper_1 = __importDefault(require_request_param_helper());
-    var oauth2_helper_1 = require_oauth2_helper();
-    var ClientRequestMaker = class _ClientRequestMaker {
-      constructor(settings) {
-        this.rateLimits = {};
-        this.clientSettings = {};
-        if (settings) {
-          this.clientSettings = settings;
-        }
-      }
-      /** @deprecated - Switch to `@twitter-api-v2/plugin-rate-limit` */
-      getRateLimits() {
-        return this.rateLimits;
-      }
-      saveRateLimit(originalUrl, rateLimit) {
-        this.rateLimits[originalUrl] = rateLimit;
-      }
-      /** Send a new request and returns a wrapped `Promise<TwitterResponse<T>`. */
-      async send(requestParams) {
-        var _a, _b, _c, _d, _e;
-        if ((_a = this.clientSettings.plugins) === null || _a === void 0 ? void 0 : _a.length) {
-          const possibleResponse = await this.applyPreRequestConfigHooks(requestParams);
-          if (possibleResponse) {
-            return possibleResponse;
-          }
-        }
-        const args = this.getHttpRequestArgs(requestParams);
-        const options = {
-          method: args.method,
-          headers: args.headers,
-          timeout: requestParams.timeout,
-          agent: this.clientSettings.httpAgent
-        };
-        const enableRateLimitSave = requestParams.enableRateLimitSave !== false;
-        if (args.body) {
-          request_param_helper_1.default.setBodyLengthHeader(options, args.body);
-        }
-        if ((_b = this.clientSettings.plugins) === null || _b === void 0 ? void 0 : _b.length) {
-          await this.applyPreRequestHooks(requestParams, args, options);
-        }
-        let request = new request_handler_helper_1.default({
-          url: args.url,
-          options,
-          body: args.body,
-          rateLimitSaver: enableRateLimitSave ? this.saveRateLimit.bind(this, args.rawUrl) : void 0,
-          requestEventDebugHandler: requestParams.requestEventDebugHandler,
-          compression: (_d = (_c = requestParams.compression) !== null && _c !== void 0 ? _c : this.clientSettings.compression) !== null && _d !== void 0 ? _d : true,
-          forceParseMode: requestParams.forceParseMode
-        }).makeRequest();
-        if ((0, helpers_1.hasRequestErrorPlugins)(this)) {
-          request = this.applyResponseErrorHooks(requestParams, args, options, request);
-        }
-        const response = await request;
-        if ((_e = this.clientSettings.plugins) === null || _e === void 0 ? void 0 : _e.length) {
-          const responseOverride = await this.applyPostRequestHooks(requestParams, args, options, response);
-          if (responseOverride) {
-            return responseOverride.value;
-          }
-        }
-        return response;
-      }
-      sendStream(requestParams) {
-        var _a, _b;
-        if (this.clientSettings.plugins) {
-          this.applyPreStreamRequestConfigHooks(requestParams);
-        }
-        const args = this.getHttpRequestArgs(requestParams);
-        const options = {
-          method: args.method,
-          headers: args.headers,
-          agent: this.clientSettings.httpAgent
-        };
-        const enableRateLimitSave = requestParams.enableRateLimitSave !== false;
-        const enableAutoConnect = requestParams.autoConnect !== false;
-        if (args.body) {
-          request_param_helper_1.default.setBodyLengthHeader(options, args.body);
-        }
-        const requestData = {
-          url: args.url,
-          options,
-          body: args.body,
-          rateLimitSaver: enableRateLimitSave ? this.saveRateLimit.bind(this, args.rawUrl) : void 0,
-          payloadIsError: requestParams.payloadIsError,
-          compression: (_b = (_a = requestParams.compression) !== null && _a !== void 0 ? _a : this.clientSettings.compression) !== null && _b !== void 0 ? _b : true
-        };
-        const stream = new TweetStream_1.default(requestData);
-        if (!enableAutoConnect) {
-          return stream;
-        }
-        return stream.connect();
-      }
-      /* Token helpers */
-      initializeToken(token) {
-        if (typeof token === "string") {
-          this.bearerToken = token;
-        } else if (typeof token === "object" && "appKey" in token) {
-          this.consumerToken = token.appKey;
-          this.consumerSecret = token.appSecret;
-          if (token.accessToken && token.accessSecret) {
-            this.accessToken = token.accessToken;
-            this.accessSecret = token.accessSecret;
-          }
-          this._oauth = this.buildOAuth();
-        } else if (typeof token === "object" && "username" in token) {
-          const key = encodeURIComponent(token.username) + ":" + encodeURIComponent(token.password);
-          this.basicToken = Buffer.from(key).toString("base64");
-        } else if (typeof token === "object" && "clientId" in token) {
-          this.clientId = token.clientId;
-          this.clientSecret = token.clientSecret;
-        }
-      }
-      getActiveTokens() {
-        if (this.bearerToken) {
-          return {
-            type: "oauth2",
-            bearerToken: this.bearerToken
-          };
-        } else if (this.basicToken) {
-          return {
-            type: "basic",
-            token: this.basicToken
-          };
-        } else if (this.consumerSecret && this._oauth) {
-          return {
-            type: "oauth-1.0a",
-            appKey: this.consumerToken,
-            appSecret: this.consumerSecret,
-            accessToken: this.accessToken,
-            accessSecret: this.accessSecret
-          };
-        } else if (this.clientId) {
-          return {
-            type: "oauth2-user",
-            clientId: this.clientId
-          };
-        }
-        return { type: "none" };
-      }
-      buildOAuth() {
-        if (!this.consumerSecret || !this.consumerToken)
-          throw new Error("Invalid consumer tokens");
-        return new oauth1_helper_1.default({
-          consumerKeys: { key: this.consumerToken, secret: this.consumerSecret }
-        });
-      }
-      getOAuthAccessTokens() {
-        if (!this.accessSecret || !this.accessToken)
-          return;
-        return {
-          key: this.accessToken,
-          secret: this.accessSecret
-        };
-      }
-      /* Plugin helpers */
-      getPlugins() {
-        var _a;
-        return (_a = this.clientSettings.plugins) !== null && _a !== void 0 ? _a : [];
-      }
-      hasPlugins() {
-        var _a;
-        return !!((_a = this.clientSettings.plugins) === null || _a === void 0 ? void 0 : _a.length);
-      }
-      async applyPluginMethod(method, args) {
-        var _a;
-        let returnValue;
-        for (const plugin of this.getPlugins()) {
-          const value = await ((_a = plugin[method]) === null || _a === void 0 ? void 0 : _a.call(plugin, args));
-          if (value && value instanceof types_1.TwitterApiPluginResponseOverride) {
-            returnValue = value;
-          }
-        }
-        return returnValue;
-      }
-      /* Request helpers */
-      writeAuthHeaders({ headers, bodyInSignature, url, method, query, body }) {
-        headers = { ...headers };
-        if (this.bearerToken) {
-          headers.Authorization = "Bearer " + this.bearerToken;
-        } else if (this.basicToken) {
-          headers.Authorization = "Basic " + this.basicToken;
-        } else if (this.clientId && this.clientSecret) {
-          headers.Authorization = "Basic " + oauth2_helper_1.OAuth2Helper.getAuthHeader(this.clientId, this.clientSecret);
-        } else if (this.consumerSecret && this._oauth) {
-          const data = bodyInSignature ? request_param_helper_1.default.mergeQueryAndBodyForOAuth(query, body) : query;
-          const auth = this._oauth.authorize({
-            url: url.toString(),
-            method,
-            data
-          }, this.getOAuthAccessTokens());
-          headers = { ...headers, ...this._oauth.toHeader(auth) };
-        }
-        return headers;
-      }
-      getUrlObjectFromUrlString(url) {
-        if (!url.startsWith("http")) {
-          url = "https://" + url;
-        }
-        return new URL(url);
-      }
-      getHttpRequestArgs({ url: stringUrl, method, query: rawQuery = {}, body: rawBody = {}, headers, forceBodyMode, enableAuth, params }) {
-        let body = void 0;
-        method = method.toUpperCase();
-        headers = headers !== null && headers !== void 0 ? headers : {};
-        if (!headers["x-user-agent"]) {
-          headers["x-user-agent"] = "Node.twitter-api-v2";
-        }
-        const url = this.getUrlObjectFromUrlString(stringUrl);
-        const rawUrl = url.origin + url.pathname;
-        if (params) {
-          request_param_helper_1.default.applyRequestParametersToUrl(url, params);
-        }
-        const query = request_param_helper_1.default.formatQueryToString(rawQuery);
-        request_param_helper_1.default.moveUrlQueryParamsIntoObject(url, query);
-        if (!(rawBody instanceof Buffer)) {
-          (0, helpers_2.trimUndefinedProperties)(rawBody);
-        }
-        const bodyType = forceBodyMode !== null && forceBodyMode !== void 0 ? forceBodyMode : request_param_helper_1.default.autoDetectBodyType(url);
-        if (enableAuth !== false) {
-          const bodyInSignature = _ClientRequestMaker.BODY_METHODS.has(method) && bodyType === "url";
-          headers = this.writeAuthHeaders({ headers, bodyInSignature, method, query, url, body: rawBody });
-        }
-        if (_ClientRequestMaker.BODY_METHODS.has(method)) {
-          body = request_param_helper_1.default.constructBodyParams(rawBody, headers, bodyType) || void 0;
-        }
-        request_param_helper_1.default.addQueryParamsToUrl(url, query);
-        return {
-          rawUrl,
-          url,
-          method,
-          headers,
-          body
-        };
-      }
-      /* Plugin helpers */
-      async applyPreRequestConfigHooks(requestParams) {
-        var _a;
-        const url = this.getUrlObjectFromUrlString(requestParams.url);
-        for (const plugin of this.getPlugins()) {
-          const result = await ((_a = plugin.onBeforeRequestConfig) === null || _a === void 0 ? void 0 : _a.call(plugin, {
-            client: this,
-            url,
-            params: requestParams
-          }));
-          if (result) {
-            return result;
-          }
-        }
-      }
-      applyPreStreamRequestConfigHooks(requestParams) {
-        var _a;
-        const url = this.getUrlObjectFromUrlString(requestParams.url);
-        for (const plugin of this.getPlugins()) {
-          (_a = plugin.onBeforeStreamRequestConfig) === null || _a === void 0 ? void 0 : _a.call(plugin, {
-            client: this,
-            url,
-            params: requestParams
-          });
-        }
-      }
-      async applyPreRequestHooks(requestParams, computedParams, requestOptions) {
-        await this.applyPluginMethod("onBeforeRequest", {
-          client: this,
-          url: this.getUrlObjectFromUrlString(requestParams.url),
-          params: requestParams,
-          computedParams,
-          requestOptions
-        });
-      }
-      async applyPostRequestHooks(requestParams, computedParams, requestOptions, response) {
-        return await this.applyPluginMethod("onAfterRequest", {
-          client: this,
-          url: this.getUrlObjectFromUrlString(requestParams.url),
-          params: requestParams,
-          computedParams,
-          requestOptions,
-          response
-        });
-      }
-      applyResponseErrorHooks(requestParams, computedParams, requestOptions, promise) {
-        return promise.catch(helpers_1.applyResponseHooks.bind(this, requestParams, computedParams, requestOptions));
-      }
-    };
-    exports2.ClientRequestMaker = ClientRequestMaker;
-    ClientRequestMaker.BODY_METHODS = /* @__PURE__ */ new Set(["POST", "PUT", "PATCH"]);
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client.base.js
-var require_client_base = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client.base.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var request_maker_mixin_1 = require_request_maker_mixin();
-    var helpers_1 = require_helpers();
-    var globals_1 = require_globals();
-    var TwitterApiBase = class _TwitterApiBase {
-      constructor(token, settings = {}) {
-        this._currentUser = null;
-        this._currentUserV2 = null;
-        if (token instanceof _TwitterApiBase) {
-          this._requestMaker = token._requestMaker;
-        } else {
-          this._requestMaker = new request_maker_mixin_1.ClientRequestMaker(settings);
-          this._requestMaker.initializeToken(token);
-        }
-      }
-      /* Prefix/Token handling */
-      setPrefix(prefix) {
-        this._prefix = prefix;
-      }
-      cloneWithPrefix(prefix) {
-        const clone = new this.constructor(this);
-        clone.setPrefix(prefix);
-        return clone;
-      }
-      getActiveTokens() {
-        return this._requestMaker.getActiveTokens();
-      }
-      /* Rate limit cache / Plugins */
-      getPlugins() {
-        return this._requestMaker.getPlugins();
-      }
-      getPluginOfType(type) {
-        return this.getPlugins().find((plugin) => plugin instanceof type);
-      }
-      /**
-       * @deprecated - Migrate to plugin `@twitter-api-v2/plugin-rate-limit`
-       *
-       * Tells if you hit the Twitter rate limit for {endpoint}.
-       * (local data only, this should not ask anything to Twitter)
-       */
-      hasHitRateLimit(endpoint) {
-        var _a;
-        if (this.isRateLimitStatusObsolete(endpoint)) {
-          return false;
-        }
-        return ((_a = this.getLastRateLimitStatus(endpoint)) === null || _a === void 0 ? void 0 : _a.remaining) === 0;
-      }
-      /**
-       * @deprecated - Migrate to plugin `@twitter-api-v2/plugin-rate-limit`
-       *
-       * Tells if you hit the returned Twitter rate limit for {endpoint} has expired.
-       * If client has no saved rate limit data for {endpoint}, this will gives you `true`.
-       */
-      isRateLimitStatusObsolete(endpoint) {
-        const rateLimit = this.getLastRateLimitStatus(endpoint);
-        if (rateLimit === void 0) {
-          return true;
-        }
-        return rateLimit.reset * 1e3 < Date.now();
-      }
-      /**
-       * @deprecated - Migrate to plugin `@twitter-api-v2/plugin-rate-limit`
-       *
-       * Get the last obtained Twitter rate limit information for {endpoint}.
-       * (local data only, this should not ask anything to Twitter)
-       */
-      getLastRateLimitStatus(endpoint) {
-        const endpointWithPrefix = endpoint.match(/^https?:\/\//) ? endpoint : this._prefix + endpoint;
-        return this._requestMaker.getRateLimits()[endpointWithPrefix];
-      }
-      /* Current user cache */
-      /** Get cached current user. */
-      getCurrentUserObject(forceFetch = false) {
-        if (!forceFetch && this._currentUser) {
-          if (this._currentUser.value) {
-            return Promise.resolve(this._currentUser.value);
-          }
-          return this._currentUser.promise;
-        }
-        const currentUser = this._currentUser = (0, helpers_1.sharedPromise)(() => this.get("account/verify_credentials.json", { tweet_mode: "extended" }, { prefix: globals_1.API_V1_1_PREFIX }));
-        currentUser.promise.catch(() => {
-          if (this._currentUser === currentUser) {
-            this._currentUser = null;
-          }
-        });
-        return currentUser.promise;
-      }
-      /**
-       * Get cached current user from v2 API.
-       * This can only be the slimest available `UserV2` object, with only `id`, `name` and `username` properties defined.
-       *
-       * To get a customized `UserV2Result`, use `.v2.me()`
-       *
-       * OAuth2 scopes: `tweet.read` & `users.read`
-       */
-      getCurrentUserV2Object(forceFetch = false) {
-        if (!forceFetch && this._currentUserV2) {
-          if (this._currentUserV2.value) {
-            return Promise.resolve(this._currentUserV2.value);
-          }
-          return this._currentUserV2.promise;
-        }
-        const currentUser = this._currentUserV2 = (0, helpers_1.sharedPromise)(() => this.get("users/me", void 0, { prefix: globals_1.API_V2_PREFIX }));
-        currentUser.promise.catch(() => {
-          if (this._currentUserV2 === currentUser) {
-            this._currentUserV2 = null;
-          }
-        });
-        return currentUser.promise;
-      }
-      async get(url, query = {}, { fullResponse, prefix = this._prefix, ...rest } = {}) {
-        if (prefix)
-          url = prefix + url;
-        const resp = await this._requestMaker.send({
-          url,
-          method: "GET",
-          query,
-          ...rest
-        });
-        return fullResponse ? resp : resp.data;
-      }
-      async delete(url, query = {}, { fullResponse, prefix = this._prefix, ...rest } = {}) {
-        if (prefix)
-          url = prefix + url;
-        const resp = await this._requestMaker.send({
-          url,
-          method: "DELETE",
-          query,
-          ...rest
-        });
-        return fullResponse ? resp : resp.data;
-      }
-      async post(url, body, { fullResponse, prefix = this._prefix, ...rest } = {}) {
-        if (prefix)
-          url = prefix + url;
-        const resp = await this._requestMaker.send({
-          url,
-          method: "POST",
-          body,
-          ...rest
-        });
-        return fullResponse ? resp : resp.data;
-      }
-      async put(url, body, { fullResponse, prefix = this._prefix, ...rest } = {}) {
-        if (prefix)
-          url = prefix + url;
-        const resp = await this._requestMaker.send({
-          url,
-          method: "PUT",
-          body,
-          ...rest
-        });
-        return fullResponse ? resp : resp.data;
-      }
-      async patch(url, body, { fullResponse, prefix = this._prefix, ...rest } = {}) {
-        if (prefix)
-          url = prefix + url;
-        const resp = await this._requestMaker.send({
-          url,
-          method: "PATCH",
-          body,
-          ...rest
-        });
-        return fullResponse ? resp : resp.data;
-      }
-      getStream(url, query, { prefix = this._prefix, ...rest } = {}) {
-        return this._requestMaker.sendStream({
-          url: prefix ? prefix + url : url,
-          method: "GET",
-          query,
-          ...rest
-        });
-      }
-      postStream(url, body, { prefix = this._prefix, ...rest } = {}) {
-        return this._requestMaker.sendStream({
-          url: prefix ? prefix + url : url,
-          method: "POST",
-          body,
-          ...rest
-        });
-      }
-    };
-    exports2.default = TwitterApiBase;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client.subclient.js
-var require_client_subclient = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client.subclient.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_base_1 = __importDefault(require_client_base());
-    var TwitterApiSubClient = class extends client_base_1.default {
-      constructor(instance) {
-        if (!(instance instanceof client_base_1.default)) {
-          throw new Error("You must instance SubTwitterApi instance from existing TwitterApi instance.");
-        }
-        super(instance);
-      }
-    };
-    exports2.default = TwitterApiSubClient;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/tweet.paginator.v1.js
-var require_tweet_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/tweet.paginator.v1.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.UserFavoritesV1Paginator = exports2.ListTimelineV1Paginator = exports2.UserTimelineV1Paginator = exports2.MentionTimelineV1Paginator = exports2.HomeTimelineV1Paginator = void 0;
-    var TwitterPaginator_1 = __importDefault(require_TwitterPaginator());
-    var TweetTimelineV1Paginator = class extends TwitterPaginator_1.default {
-      constructor() {
-        super(...arguments);
-        this.hasFinishedFetch = false;
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.push(...result);
-          this.hasFinishedFetch = result.length === 0;
-        }
-      }
-      getNextQueryParams(maxResults) {
-        const latestId = BigInt(this._realData[this._realData.length - 1].id_str);
-        return {
-          ...this.injectQueryParams(maxResults),
-          max_id: (latestId - BigInt(1)).toString()
-        };
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.length;
-      }
-      isFetchLastOver(result) {
-        return !result.data.length;
-      }
-      canFetchNextPage(result) {
-        return result.length > 0;
-      }
-      getItemArray() {
-        return this.tweets;
-      }
-      /**
-       * Tweets returned by paginator.
-       */
-      get tweets() {
-        return this._realData;
-      }
-      get done() {
-        return super.done || this.hasFinishedFetch;
-      }
-    };
-    var HomeTimelineV1Paginator = class extends TweetTimelineV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "statuses/home_timeline.json";
-      }
-    };
-    exports2.HomeTimelineV1Paginator = HomeTimelineV1Paginator;
-    var MentionTimelineV1Paginator = class extends TweetTimelineV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "statuses/mentions_timeline.json";
-      }
-    };
-    exports2.MentionTimelineV1Paginator = MentionTimelineV1Paginator;
-    var UserTimelineV1Paginator = class extends TweetTimelineV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "statuses/user_timeline.json";
-      }
-    };
-    exports2.UserTimelineV1Paginator = UserTimelineV1Paginator;
-    var ListTimelineV1Paginator = class extends TweetTimelineV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/statuses.json";
-      }
-    };
-    exports2.ListTimelineV1Paginator = ListTimelineV1Paginator;
-    var UserFavoritesV1Paginator = class extends TweetTimelineV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "favorites/list.json";
-      }
-    };
-    exports2.UserFavoritesV1Paginator = UserFavoritesV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/mutes.paginator.v1.js
-var require_mutes_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/mutes.paginator.v1.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.MuteUserIdsV1Paginator = exports2.MuteUserListV1Paginator = void 0;
-    var paginator_v1_1 = require_paginator_v1();
-    var MuteUserListV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "mutes/users/list.json";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.users.push(...result.users);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.users.length;
-      }
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        return this._realData.users;
-      }
-    };
-    exports2.MuteUserListV1Paginator = MuteUserListV1Paginator;
-    var MuteUserIdsV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "mutes/users/ids.json";
-        this._maxResultsWhenFetchLast = 5e3;
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.ids.push(...result.ids);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.ids.length;
-      }
-      getItemArray() {
-        return this.ids;
-      }
-      /**
-       * Users IDs returned by paginator.
-       */
-      get ids() {
-        return this._realData.ids;
-      }
-    };
-    exports2.MuteUserIdsV1Paginator = MuteUserIdsV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/followers.paginator.v1.js
-var require_followers_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/followers.paginator.v1.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.UserFollowerIdsV1Paginator = exports2.UserFollowerListV1Paginator = void 0;
-    var paginator_v1_1 = require_paginator_v1();
-    var UserFollowerListV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "followers/list.json";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.users.push(...result.users);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.users.length;
-      }
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        return this._realData.users;
-      }
-    };
-    exports2.UserFollowerListV1Paginator = UserFollowerListV1Paginator;
-    var UserFollowerIdsV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "followers/ids.json";
-        this._maxResultsWhenFetchLast = 5e3;
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.ids.push(...result.ids);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.ids.length;
-      }
-      getItemArray() {
-        return this.ids;
-      }
-      /**
-       * Users IDs returned by paginator.
-       */
-      get ids() {
-        return this._realData.ids;
-      }
-    };
-    exports2.UserFollowerIdsV1Paginator = UserFollowerIdsV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/friends.paginator.v1.js
-var require_friends_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/friends.paginator.v1.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.UserFollowersIdsV1Paginator = exports2.UserFriendListV1Paginator = void 0;
-    var paginator_v1_1 = require_paginator_v1();
-    var UserFriendListV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "friends/list.json";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.users.push(...result.users);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.users.length;
-      }
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        return this._realData.users;
-      }
-    };
-    exports2.UserFriendListV1Paginator = UserFriendListV1Paginator;
-    var UserFollowersIdsV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "friends/ids.json";
-        this._maxResultsWhenFetchLast = 5e3;
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.ids.push(...result.ids);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.ids.length;
-      }
-      getItemArray() {
-        return this.ids;
-      }
-      /**
-       * Users IDs returned by paginator.
-       */
-      get ids() {
-        return this._realData.ids;
-      }
-    };
-    exports2.UserFollowersIdsV1Paginator = UserFollowersIdsV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/user.paginator.v1.js
-var require_user_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/user.paginator.v1.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.FriendshipsOutgoingV1Paginator = exports2.FriendshipsIncomingV1Paginator = exports2.UserSearchV1Paginator = void 0;
-    var TwitterPaginator_1 = __importDefault(require_TwitterPaginator());
-    var paginator_v1_1 = require_paginator_v1();
-    var UserSearchV1Paginator = class extends TwitterPaginator_1.default {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/search.json";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        var _a;
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.push(...result);
-          this._queryParams = { ...this._queryParams, page: Number((_a = this._queryParams.page) !== null && _a !== void 0 ? _a : "1") + 1 };
-        }
-      }
-      getNextQueryParams(maxResults) {
-        var _a;
-        const previousPage = Number((_a = this._queryParams.page) !== null && _a !== void 0 ? _a : "1");
-        return {
-          ...this._queryParams,
-          page: previousPage + 1,
-          ...maxResults ? { count: maxResults } : {}
-        };
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.length;
-      }
-      isFetchLastOver(result) {
-        return !result.data.length;
-      }
-      canFetchNextPage(result) {
-        return result.length > 0;
-      }
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        return this._realData;
-      }
-    };
-    exports2.UserSearchV1Paginator = UserSearchV1Paginator;
-    var FriendshipsIncomingV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "friendships/incoming.json";
-        this._maxResultsWhenFetchLast = 5e3;
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.ids.push(...result.ids);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.ids.length;
-      }
-      getItemArray() {
-        return this.ids;
-      }
-      /**
-       * Users IDs returned by paginator.
-       */
-      get ids() {
-        return this._realData.ids;
-      }
-    };
-    exports2.FriendshipsIncomingV1Paginator = FriendshipsIncomingV1Paginator;
-    var FriendshipsOutgoingV1Paginator = class extends FriendshipsIncomingV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "friendships/outgoing.json";
-      }
-    };
-    exports2.FriendshipsOutgoingV1Paginator = FriendshipsOutgoingV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/list.paginator.v1.js
-var require_list_paginator_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/list.paginator.v1.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.ListSubscribersV1Paginator = exports2.ListMembersV1Paginator = exports2.ListSubscriptionsV1Paginator = exports2.ListOwnershipsV1Paginator = exports2.ListMembershipsV1Paginator = void 0;
-    var paginator_v1_1 = require_paginator_v1();
-    var ListListsV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.lists.push(...result.lists);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.lists.length;
-      }
-      getItemArray() {
-        return this.lists;
-      }
-      /**
-       * Lists returned by paginator.
-       */
-      get lists() {
-        return this._realData.lists;
-      }
-    };
-    var ListMembershipsV1Paginator = class extends ListListsV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/memberships.json";
-      }
-    };
-    exports2.ListMembershipsV1Paginator = ListMembershipsV1Paginator;
-    var ListOwnershipsV1Paginator = class extends ListListsV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/ownerships.json";
-      }
-    };
-    exports2.ListOwnershipsV1Paginator = ListOwnershipsV1Paginator;
-    var ListSubscriptionsV1Paginator = class extends ListListsV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/subscriptions.json";
-      }
-    };
-    exports2.ListSubscriptionsV1Paginator = ListSubscriptionsV1Paginator;
-    var ListUsersV1Paginator = class extends paginator_v1_1.CursoredV1Paginator {
-      refreshInstanceFromResult(response, isNextPage) {
-        const result = response.data;
-        this._rateLimit = response.rateLimit;
-        if (isNextPage) {
-          this._realData.users.push(...result.users);
-          this._realData.next_cursor = result.next_cursor;
-        }
-      }
-      getPageLengthFromRequest(result) {
-        return result.data.users.length;
-      }
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        return this._realData.users;
-      }
-    };
-    var ListMembersV1Paginator = class extends ListUsersV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/members.json";
-      }
-    };
-    exports2.ListMembersV1Paginator = ListMembersV1Paginator;
-    var ListSubscribersV1Paginator = class extends ListUsersV1Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/subscribers.json";
-      }
-    };
-    exports2.ListSubscribersV1Paginator = ListSubscribersV1Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v1/client.v1.read.js
-var require_client_v1_read = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v1/client.v1.read.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_subclient_1 = __importDefault(require_client_subclient());
-    var globals_1 = require_globals();
-    var helpers_1 = require_helpers();
-    var client_v1_1 = __importDefault(require_client_v1());
-    var tweet_paginator_v1_1 = require_tweet_paginator_v1();
-    var mutes_paginator_v1_1 = require_mutes_paginator_v1();
-    var followers_paginator_v1_1 = require_followers_paginator_v1();
-    var friends_paginator_v1_1 = require_friends_paginator_v1();
-    var user_paginator_v1_1 = require_user_paginator_v1();
-    var list_paginator_v1_1 = require_list_paginator_v1();
-    var TwitterApiv1ReadOnly = class extends client_subclient_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V1_1_PREFIX;
-      }
-      /* Tweets */
-      /**
-       * Returns a single Tweet, specified by the id parameter. The Tweet's author will also be embedded within the Tweet.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/get-statuses-show-id
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.singleTweet()` instead.
-       */
-      singleTweet(tweetId, options = {}) {
-        return this.get("statuses/show.json", { tweet_mode: "extended", id: tweetId, ...options });
-      }
-      tweets(ids, options = {}) {
-        return this.post("statuses/lookup.json", { tweet_mode: "extended", id: ids, ...options });
-      }
-      /**
-       * Returns a single Tweet, specified by either a Tweet web URL or the Tweet ID, in an oEmbed-compatible format.
-       * The returned HTML snippet will be automatically recognized as an Embedded Tweet when Twitter's widget JavaScript is included on the page.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/get-statuses-oembed
-       */
-      oembedTweet(tweetId, options = {}) {
-        return this.get("oembed", {
-          url: `https://x.com/i/statuses/${tweetId}`,
-          ...options
-        }, { prefix: "https://publish.x.com/" });
-      }
-      /* Tweets timelines */
-      /**
-       * Returns a collection of the most recent Tweets and Retweets posted by the authenticating user and the users they follow.
-       * The home timeline is central to how most users interact with the Twitter service.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/timelines/api-reference/get-statuses-home_timeline
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.homeTimeline()` instead.
-       */
-      async homeTimeline(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("statuses/home_timeline.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.HomeTimelineV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns the 20 most recent mentions (Tweets containing a users's @screen_name) for the authenticating user.
-       * The timeline returned is the equivalent of the one seen when you view your mentions on x.com.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/timelines/api-reference/get-statuses-mentions_timeline
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userMentionTimeline()` instead.
-       */
-      async mentionTimeline(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("statuses/mentions_timeline.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.MentionTimelineV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns a collection of the most recent Tweets posted by the user indicated by the user_id parameters.
-       * User timelines belonging to protected users may only be requested when the authenticated user either "owns" the timeline or is an approved follower of the owner.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/timelines/api-reference/get-statuses-user_timeline
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userTimeline()` instead.
-       */
-      async userTimeline(userId, options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          user_id: userId,
-          ...options
-        };
-        const initialRq = await this.get("statuses/user_timeline.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.UserTimelineV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns a collection of the most recent Tweets posted by the user indicated by the screen_name parameters.
-       * User timelines belonging to protected users may only be requested when the authenticated user either "owns" the timeline or is an approved follower of the owner.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/timelines/api-reference/get-statuses-user_timeline
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userByUsername()` then `v2.userTimeline()` instead.
-       */
-      async userTimelineByUsername(username, options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          screen_name: username,
-          ...options
-        };
-        const initialRq = await this.get("statuses/user_timeline.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.UserTimelineV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns the most recent Tweets liked by the authenticating or specified user, 20 tweets by default.
-       * Note: favorites are now known as likes.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/get-favorites-list
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userLikedTweets()` instead.
-       */
-      async favoriteTimeline(userId, options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          user_id: userId,
-          ...options
-        };
-        const initialRq = await this.get("favorites/list.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.UserFavoritesV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns the most recent Tweets liked by the authenticating or specified user, 20 tweets by default.
-       * Note: favorites are now known as likes.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/get-favorites-list
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userByUsername()` then `v2.userLikedTweets()` instead.
-       */
-      async favoriteTimelineByUsername(username, options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          screen_name: username,
-          ...options
-        };
-        const initialRq = await this.get("favorites/list.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.UserFavoritesV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /* Users */
-      /**
-       * Returns a variety of information about the user specified by the required user_id or screen_name parameter.
-       * The author's most recent Tweet will be returned inline when possible.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-users-show
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.user()` or `v2.userByUsername()` instead.
-       */
-      user(user) {
-        return this.get("users/show.json", { tweet_mode: "extended", ...user });
-      }
-      /**
-       * Returns fully-hydrated user objects for up to 100 users per request,
-       * as specified by comma-separated values passed to the user_id and/or screen_name parameters.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-users-lookup
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.users()` or `v2.usersByUsernames()` instead.
-       */
-      users(query) {
-        return this.get("users/lookup.json", { tweet_mode: "extended", ...query });
-      }
-      /**
-       * Returns an HTTP 200 OK response code and a representation of the requesting user if authentication was successful;
-       * returns a 401 status code and an error message if not.
-       * Use this method to test if supplied user credentials are valid.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/get-account-verify_credentials
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.me()` instead.
-       */
-      verifyCredentials(options = {}) {
-        return this.get("account/verify_credentials.json", options);
-      }
-      /**
-       * Returns an array of user objects the authenticating user has muted.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/mute-block-report-users/api-reference/get-mutes-users-list
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userMutingUsers()` instead.
-       */
-      async listMutedUsers(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("mutes/users/list.json", queryParams, { fullResponse: true });
-        return new mutes_paginator_v1_1.MuteUserListV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns an array of numeric user ids the authenticating user has muted.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/mute-block-report-users/api-reference/get-mutes-users-ids
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.userMutingUsers()` instead.
-       */
-      async listMutedUserIds(options = {}) {
-        const queryParams = {
-          stringify_ids: true,
-          ...options
-        };
-        const initialRq = await this.get("mutes/users/ids.json", queryParams, { fullResponse: true });
-        return new mutes_paginator_v1_1.MuteUserIdsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns an array of user objects of friends of the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friends-list
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.following()` instead.
-       */
-      async userFriendList(options = {}) {
-        const queryParams = {
-          ...options
-        };
-        const initialRq = await this.get("friends/list.json", queryParams, { fullResponse: true });
-        return new friends_paginator_v1_1.UserFriendListV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns an array of user objects of followers of the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-followers-list
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.followers()` instead.
-       */
-      async userFollowerList(options = {}) {
-        const queryParams = {
-          ...options
-        };
-        const initialRq = await this.get("followers/list.json", queryParams, { fullResponse: true });
-        return new followers_paginator_v1_1.UserFollowerListV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns an array of numeric user ids of followers of the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-followers-ids
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.followers()` instead.
-       */
-      async userFollowerIds(options = {}) {
-        const queryParams = {
-          stringify_ids: true,
-          ...options
-        };
-        const initialRq = await this.get("followers/ids.json", queryParams, { fullResponse: true });
-        return new followers_paginator_v1_1.UserFollowerIdsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns an array of numeric user ids of friends of the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friends-ids
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.following()` instead.
-       */
-      async userFollowingIds(options = {}) {
-        const queryParams = {
-          stringify_ids: true,
-          ...options
-        };
-        const initialRq = await this.get("friends/ids.json", queryParams, { fullResponse: true });
-        return new friends_paginator_v1_1.UserFollowersIdsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Provides a simple, relevance-based search interface to public user accounts on Twitter.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-users-search
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.searchUsers()` instead.
-       */
-      async searchUsers(query, options = {}) {
-        const queryParams = {
-          q: query,
-          tweet_mode: "extended",
-          page: 1,
-          ...options
-        };
-        const initialRq = await this.get("users/search.json", queryParams, { fullResponse: true });
-        return new user_paginator_v1_1.UserSearchV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /* Friendship API */
-      /**
-       * Returns detailed information about the relationship between two arbitrary users.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friendships-show
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      friendship(sources) {
-        return this.get("friendships/show.json", sources);
-      }
-      /**
-       * Returns the relationships of the authenticating user to the comma-separated list of up to 100 screen_names or user_ids provided.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friendships-lookup
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      friendships(friendships) {
-        return this.get("friendships/lookup.json", friendships);
-      }
-      /**
-       * Returns a collection of user_ids that the currently authenticated user does not want to receive retweets from.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friendships-no_retweets-ids
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      friendshipsNoRetweets() {
-        return this.get("friendships/no_retweets/ids.json", { stringify_ids: true });
-      }
-      /**
-       * Returns a collection of numeric IDs for every user who has a pending request to follow the authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friendships-incoming
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      async friendshipsIncoming(options = {}) {
-        const queryParams = {
-          stringify_ids: true,
-          ...options
-        };
-        const initialRq = await this.get("friendships/incoming.json", queryParams, { fullResponse: true });
-        return new user_paginator_v1_1.FriendshipsIncomingV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns a collection of numeric IDs for every protected user for whom the authenticating user has a pending follow request.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/get-friendships-outgoing
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      async friendshipsOutgoing(options = {}) {
-        const queryParams = {
-          stringify_ids: true,
-          ...options
-        };
-        const initialRq = await this.get("friendships/outgoing.json", queryParams, { fullResponse: true });
-        return new user_paginator_v1_1.FriendshipsOutgoingV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /* Account/user API */
-      /**
-       * Get current account settings for authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/get-account-settings
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      accountSettings() {
-        return this.get("account/settings.json");
-      }
-      /**
-       * Returns a map of the available size variations of the specified user's profile banner.
-       * If the user has not uploaded a profile banner, a HTTP 404 will be served instead.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/get-users-profile_banner
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      userProfileBannerSizes(params) {
-        return this.get("users/profile_banner.json", params);
-      }
-      /* Lists */
-      /**
-       * Returns the specified list. Private lists will only be shown if the authenticated user owns the specified list.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-show
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.list()` instead.
-       */
-      list(options) {
-        return this.get("lists/show.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Returns all lists the authenticating or specified user subscribes to, including their own.
-       * If no user is given, the authenticating user is used.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-list
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listsOwned()` or `v2.listFollowed()` instead.
-       */
-      lists(options = {}) {
-        return this.get("lists/list.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Returns the members of the specified list. Private list members will only be shown if the authenticated user owns the specified list.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-members
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listMembers()` instead.
-       */
-      async listMembers(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("lists/members.json", queryParams, { fullResponse: true });
-        return new list_paginator_v1_1.ListMembersV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Check if the specified user is a member of the specified list.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-members-show
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      listGetMember(options) {
-        return this.get("lists/members/show.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Returns the lists the specified user has been added to.
-       * If user_id or screen_name are not provided, the memberships for the authenticating user are returned.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-memberships
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listMemberships()` instead.
-       */
-      async listMemberships(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("lists/memberships.json", queryParams, { fullResponse: true });
-        return new list_paginator_v1_1.ListMembershipsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns the lists owned by the specified Twitter user. Private lists will only be shown if the authenticated user is also the owner of the lists.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-ownerships
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listsOwned()` instead.
-       */
-      async listOwnerships(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("lists/ownerships.json", queryParams, { fullResponse: true });
-        return new list_paginator_v1_1.ListOwnershipsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns a timeline of tweets authored by members of the specified list. Retweets are included by default.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-statuses
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listTweets()` instead.
-       */
-      async listStatuses(options) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("lists/statuses.json", queryParams, { fullResponse: true });
-        return new tweet_paginator_v1_1.ListTimelineV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns the subscribers of the specified list. Private list subscribers will only be shown if the authenticated user owns the specified list.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-subscribers
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listFollowers()` instead.
-       */
-      async listSubscribers(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("lists/subscribers.json", queryParams, { fullResponse: true });
-        return new list_paginator_v1_1.ListSubscribersV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Check if the specified user is a subscriber of the specified list. Returns the user if they are a subscriber.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-subscribers-show
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      listGetSubscriber(options) {
-        return this.get("lists/subscribers/show.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Obtain a collection of the lists the specified user is subscribed to, 20 lists per page by default.
-       * Does not include the user's own lists.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/get-lists-subscriptions
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listFollowed()` instead.
-       */
-      async listSubscriptions(options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          ...options
-        };
-        const initialRq = await this.get("lists/subscriptions.json", queryParams, { fullResponse: true });
-        return new list_paginator_v1_1.ListSubscriptionsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /* Media upload API */
-      /**
-       * The STATUS command (this method) is used to periodically poll for updates of media processing operation.
-       * After the STATUS command response returns succeeded, you can move on to the next step which is usually create Tweet with media_id.
-       * https://developer.x.com/en/docs/twitter-api/v1/media/upload-media/api-reference/get-media-upload-status
-       *
-       * @deprecated v1.1 media endpoint, sunset by X in June 2025. `v2.uploadMedia()` waits for the media processing itself.
-       */
-      mediaInfo(mediaId) {
-        return this.get("media/upload.json", {
-          command: "STATUS",
-          media_id: mediaId
-        }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX });
-      }
-      filterStream({ autoConnect, ...params } = {}) {
-        const parameters = {};
-        for (const [key, value] of Object.entries(params)) {
-          if (key === "follow" || key === "track") {
-            parameters[key] = value.toString();
-          } else if (key === "locations") {
-            const locations = value;
-            parameters.locations = (0, helpers_1.arrayWrap)(locations).map((loc) => `${loc.lng},${loc.lat}`).join(",");
-          } else {
-            parameters[key] = value;
-          }
-        }
-        const streamClient = this.stream;
-        return streamClient.postStream("statuses/filter.json", parameters, { autoConnect });
-      }
-      sampleStream({ autoConnect, ...params } = {}) {
-        const streamClient = this.stream;
-        return streamClient.getStream("statuses/sample.json", params, { autoConnect });
-      }
-      /**
-       * Create a client that is prefixed with `https//stream.x.com` instead of classic API URL.
-       *
-       * @deprecated The v1.1 streaming endpoints are no longer available on most X API plans. Use the v2 streams instead, like `v2.searchStream()`.
-       */
-      get stream() {
-        const copiedClient = new client_v1_1.default(this);
-        copiedClient.setPrefix(globals_1.API_V1_1_STREAM_PREFIX);
-        return copiedClient;
-      }
-      /* Trends API */
-      /**
-       * Returns the top 50 trending topics for a specific id, if trending information is available for it.
-       * Note: The id parameter for this endpoint is the "where on earth identifier" or WOEID, which is a legacy identifier created by Yahoo and has been deprecated.
-       * https://developer.x.com/en/docs/twitter-api/v1/trends/trends-for-location/api-reference/get-trends-place
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.trendsByWoeid()` instead.
-       */
-      trendsByPlace(woeId, options = {}) {
-        return this.get("trends/place.json", { id: woeId, ...options });
-      }
-      /**
-       * Returns the locations that Twitter has trending topic information for.
-       * The response is an array of "locations" that encode the location's WOEID
-       * and some other human-readable information such as a canonical name and country the location belongs in.
-       * https://developer.x.com/en/docs/twitter-api/v1/trends/locations-with-trending-topics/api-reference/get-trends-available
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      trendsAvailable() {
-        return this.get("trends/available.json");
-      }
-      /**
-       * Returns the locations that Twitter has trending topic information for, closest to a specified location.
-       * https://developer.x.com/en/docs/twitter-api/v1/trends/locations-with-trending-topics/api-reference/get-trends-closest
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      trendsClosest(lat, long) {
-        return this.get("trends/closest.json", { lat, long });
-      }
-      /* Geo API */
-      /**
-       * Returns all the information about a known place.
-       * https://developer.x.com/en/docs/twitter-api/v1/geo/place-information/api-reference/get-geo-id-place_id
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      geoPlace(placeId) {
-        return this.get("geo/id/:place_id.json", void 0, { params: { place_id: placeId } });
-      }
-      /**
-       * Search for places that can be attached to a Tweet via POST statuses/update.
-       * This request will return a list of all the valid places that can be used as the place_id when updating a status.
-       * https://developer.x.com/en/docs/twitter-api/v1/geo/places-near-location/api-reference/get-geo-search
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      geoSearch(options) {
-        return this.get("geo/search.json", options);
-      }
-      /**
-       * Given a latitude and a longitude, searches for up to 20 places that can be used as a place_id when updating a status.
-       * This request is an informative call and will deliver generalized results about geography.
-       * https://developer.x.com/en/docs/twitter-api/v1/geo/places-near-location/api-reference/get-geo-reverse_geocode
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      geoReverseGeoCode(options) {
-        return this.get("geo/reverse_geocode.json", options);
-      }
-      /* Developer utilities */
-      /**
-       * Returns the current rate limits for methods belonging to the specified resource families.
-       * Each API resource belongs to a "resource family" which is indicated in its method documentation.
-       * The method's resource family can be determined from the first component of the path after the resource version.
-       * https://developer.x.com/en/docs/twitter-api/v1/developer-utilities/rate-limit-status/api-reference/get-application-rate_limit_status
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      rateLimitStatuses(...resources) {
-        return this.get("application/rate_limit_status.json", { resources });
-      }
-      /**
-       * Returns the list of languages supported by Twitter along with the language code supported by Twitter.
-       * https://developer.x.com/en/docs/twitter-api/v1/developer-utilities/supported-languages/api-reference/get-help-languages
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      supportedLanguages() {
-        return this.get("help/languages.json");
-      }
-    };
-    exports2.default = TwitterApiv1ReadOnly;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v1/media-helpers.v1.js
-var require_media_helpers_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v1/media-helpers.v1.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    }) : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar = exports2 && exports2.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-      }
-      __setModuleDefault(result, mod);
-      return result;
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.readNextPartOf = exports2.sleepSecs = exports2.getMediaCategoryByMime = exports2.getMimeType = exports2.getFileSizeFromFileHandle = exports2.getFileHandle = exports2.readFileIntoBuffer = void 0;
-    var fs = __importStar(require("fs"));
-    var helpers_1 = require_helpers();
-    var types_1 = require_types();
-    async function readFileIntoBuffer(file) {
-      const handle = await getFileHandle(file);
-      if (typeof handle === "number") {
-        return new Promise((resolve, reject) => {
-          fs.readFile(handle, (err, data) => {
-            if (err) {
-              return reject(err);
-            }
-            resolve(data);
-          });
-        });
-      } else if (handle instanceof Buffer) {
-        return handle;
       } else {
-        return handle.readFile();
+        BN.prototype._countBits = function _countBits(w) {
+          var t = w;
+          var r = 0;
+          if (t >= 4096) {
+            r += 13;
+            t >>>= 13;
+          }
+          if (t >= 64) {
+            r += 7;
+            t >>>= 7;
+          }
+          if (t >= 8) {
+            r += 4;
+            t >>>= 4;
+          }
+          if (t >= 2) {
+            r += 2;
+            t >>>= 2;
+          }
+          return r + t;
+        };
       }
-    }
-    exports2.readFileIntoBuffer = readFileIntoBuffer;
-    function getFileHandle(file) {
-      if (typeof file === "string") {
-        return fs.promises.open(file, "r");
-      } else if (typeof file === "number") {
-        return file;
-      } else if (typeof file === "object" && !(file instanceof Buffer)) {
-        return file;
-      } else if (!(file instanceof Buffer)) {
-        throw new Error("Given file is not valid, please check its type.");
-      } else {
-        return file;
+      BN.prototype._zeroBits = function _zeroBits(w) {
+        if (w === 0) return 26;
+        var t = w;
+        var r = 0;
+        if ((t & 8191) === 0) {
+          r += 13;
+          t >>>= 13;
+        }
+        if ((t & 127) === 0) {
+          r += 7;
+          t >>>= 7;
+        }
+        if ((t & 15) === 0) {
+          r += 4;
+          t >>>= 4;
+        }
+        if ((t & 3) === 0) {
+          r += 2;
+          t >>>= 2;
+        }
+        if ((t & 1) === 0) {
+          r++;
+        }
+        return r;
+      };
+      BN.prototype.bitLength = function bitLength() {
+        var w = this.words[this.length - 1];
+        var hi = this._countBits(w);
+        return (this.length - 1) * 26 + hi;
+      };
+      function toBitArray(num) {
+        var w = new Array(num.bitLength());
+        for (var bit = 0; bit < w.length; bit++) {
+          var off = bit / 26 | 0;
+          var wbit = bit % 26;
+          w[bit] = (num.words[off] & 1 << wbit) >>> wbit;
+        }
+        return w;
       }
-    }
-    exports2.getFileHandle = getFileHandle;
-    async function getFileSizeFromFileHandle(fileHandle) {
-      if (typeof fileHandle === "number") {
-        const stats = await new Promise((resolve, reject) => {
-          fs.fstat(fileHandle, (err, stats2) => {
-            if (err)
-              reject(err);
-            resolve(stats2);
-          });
-        });
-        return stats.size;
-      } else if (fileHandle instanceof Buffer) {
-        return fileHandle.length;
-      } else {
-        return (await fileHandle.stat()).size;
-      }
-    }
-    exports2.getFileSizeFromFileHandle = getFileSizeFromFileHandle;
-    function getMimeType(file, type, mimeType) {
-      if (typeof mimeType === "string") {
-        return mimeType;
-      } else if (typeof file === "string" && !type) {
-        return getMimeByName(file);
-      } else if (typeof type === "string") {
-        return getMimeByType(type);
-      }
-      throw new Error("You must specify type if file is a file handle or Buffer.");
-    }
-    exports2.getMimeType = getMimeType;
-    function getMimeByName(name) {
-      if (name.endsWith(".jpeg") || name.endsWith(".jpg"))
-        return types_1.EUploadMimeType.Jpeg;
-      if (name.endsWith(".png"))
-        return types_1.EUploadMimeType.Png;
-      if (name.endsWith(".webp"))
-        return types_1.EUploadMimeType.Webp;
-      if (name.endsWith(".gif"))
-        return types_1.EUploadMimeType.Gif;
-      if (name.endsWith(".mpeg4") || name.endsWith(".mp4"))
-        return types_1.EUploadMimeType.Mp4;
-      if (name.endsWith(".mov") || name.endsWith(".mov"))
-        return types_1.EUploadMimeType.Mov;
-      if (name.endsWith(".srt"))
-        return types_1.EUploadMimeType.Srt;
-      (0, helpers_1.safeDeprecationWarning)({
-        instance: "TwitterApiv1ReadWrite",
-        method: "uploadMedia",
-        problem: "options.mimeType is missing and filename couldn't help to resolve MIME type, so it will fallback to image/jpeg",
-        resolution: "If you except to give filenames without extensions, please specify explicitlty the MIME type using options.mimeType"
-      });
-      return types_1.EUploadMimeType.Jpeg;
-    }
-    function getMimeByType(type) {
-      (0, helpers_1.safeDeprecationWarning)({
-        instance: "TwitterApiv1ReadWrite",
-        method: "uploadMedia",
-        problem: "you're using options.type",
-        resolution: "Remove options.type argument and migrate to options.mimeType which takes the real MIME type. If you're using type=longmp4, add options.longVideo alongside of mimeType=EUploadMimeType.Mp4"
-      });
-      if (type === "gif")
-        return types_1.EUploadMimeType.Gif;
-      if (type === "jpg")
-        return types_1.EUploadMimeType.Jpeg;
-      if (type === "png")
-        return types_1.EUploadMimeType.Png;
-      if (type === "webp")
-        return types_1.EUploadMimeType.Webp;
-      if (type === "srt")
-        return types_1.EUploadMimeType.Srt;
-      if (type === "mp4" || type === "longmp4")
-        return types_1.EUploadMimeType.Mp4;
-      if (type === "mov")
-        return types_1.EUploadMimeType.Mov;
-      return type;
-    }
-    function getMediaCategoryByMime(name, target) {
-      if (name === types_1.EUploadMimeType.Mp4 || name === types_1.EUploadMimeType.Mov)
-        return target === "tweet" ? "TweetVideo" : "DmVideo";
-      if (name === types_1.EUploadMimeType.Gif)
-        return target === "tweet" ? "TweetGif" : "DmGif";
-      if (name === types_1.EUploadMimeType.Srt)
-        return "Subtitles";
-      else
-        return target === "tweet" ? "TweetImage" : "DmImage";
-    }
-    exports2.getMediaCategoryByMime = getMediaCategoryByMime;
-    function sleepSecs(seconds) {
-      return new Promise((resolve) => setTimeout(resolve, seconds * 1e3));
-    }
-    exports2.sleepSecs = sleepSecs;
-    async function readNextPartOf(file, chunkLength, bufferOffset = 0, buffer) {
-      if (file instanceof Buffer) {
-        const rt = file.slice(bufferOffset, bufferOffset + chunkLength);
-        return [rt, rt.length];
-      }
-      if (!buffer) {
-        throw new Error("Well, we will need a buffer to store file content.");
-      }
-      let bytesRead;
-      if (typeof file === "number") {
-        bytesRead = await new Promise((resolve, reject) => {
-          fs.read(file, buffer, 0, chunkLength, bufferOffset, (err, nread) => {
-            if (err)
-              reject(err);
-            resolve(nread);
-          });
-        });
-      } else {
-        const res = await file.read(buffer, 0, chunkLength, bufferOffset);
-        bytesRead = res.bytesRead;
-      }
-      return [buffer, bytesRead];
-    }
-    exports2.readNextPartOf = readNextPartOf;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v1/client.v1.write.js
-var require_client_v1_write = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v1/client.v1.write.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    }) : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar = exports2 && exports2.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
-      }
-      __setModuleDefault(result, mod);
-      return result;
-    };
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var fs = __importStar(require("fs"));
-    var globals_1 = require_globals();
-    var helpers_1 = require_helpers();
-    var types_1 = require_types();
-    var client_v1_read_1 = __importDefault(require_client_v1_read());
-    var media_helpers_v1_1 = require_media_helpers_v1();
-    var UPLOAD_ENDPOINT = "media/upload.json";
-    var TwitterApiv1ReadWrite = class extends client_v1_read_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V1_1_PREFIX;
-      }
-      /**
-       * Get a client with only read rights.
-       */
-      get readOnly() {
+      BN.prototype.zeroBits = function zeroBits() {
+        if (this.isZero()) return 0;
+        var r = 0;
+        for (var i = 0; i < this.length; i++) {
+          var b = this._zeroBits(this.words[i]);
+          r += b;
+          if (b !== 26) break;
+        }
+        return r;
+      };
+      BN.prototype.byteLength = function byteLength() {
+        return Math.ceil(this.bitLength() / 8);
+      };
+      BN.prototype.toTwos = function toTwos(width) {
+        if (this.negative !== 0) {
+          return this.abs().inotn(width).iaddn(1);
+        }
+        return this.clone();
+      };
+      BN.prototype.fromTwos = function fromTwos(width) {
+        if (this.testn(width - 1)) {
+          return this.notn(width).iaddn(1).ineg();
+        }
+        return this.clone();
+      };
+      BN.prototype.isNeg = function isNeg() {
+        return this.negative !== 0;
+      };
+      BN.prototype.neg = function neg() {
+        return this.clone().ineg();
+      };
+      BN.prototype.ineg = function ineg() {
+        if (!this.isZero()) {
+          this.negative ^= 1;
+        }
         return this;
-      }
-      /* Tweet API */
-      /**
-       * Post a new tweet.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/post-statuses-update
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.tweet()` instead.
-       */
-      tweet(status, payload = {}) {
-        const queryParams = {
-          status,
-          tweet_mode: "extended",
-          ...payload
-        };
-        return this.post("statuses/update.json", queryParams);
-      }
-      /**
-       * Quote an existing tweet.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/post-statuses-update
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.quote()` instead (Enterprise plans only).
-       */
-      async quote(status, quotingStatusId, payload = {}) {
-        const url = "https://x.com/i/statuses/" + quotingStatusId;
-        return this.tweet(status, { ...payload, attachment_url: url });
-      }
-      /**
-       * Post a series of tweets.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/post-statuses-update
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.tweetThread()` instead.
-       */
-      async tweetThread(tweets) {
-        const postedTweets = [];
-        for (const tweet of tweets) {
-          const lastTweet = postedTweets.length ? postedTweets[postedTweets.length - 1] : null;
-          const queryParams = { ...typeof tweet === "string" ? { status: tweet } : tweet };
-          const inReplyToId = lastTweet ? lastTweet.id_str : queryParams.in_reply_to_status_id;
-          const status = queryParams.status;
-          if (inReplyToId) {
-            postedTweets.push(await this.reply(status, inReplyToId, queryParams));
-          } else {
-            postedTweets.push(await this.tweet(status, queryParams));
+      };
+      BN.prototype.iuor = function iuor(num) {
+        while (this.length < num.length) {
+          this.words[this.length++] = 0;
+        }
+        for (var i = 0; i < num.length; i++) {
+          this.words[i] = this.words[i] | num.words[i];
+        }
+        return this.strip();
+      };
+      BN.prototype.ior = function ior(num) {
+        assert((this.negative | num.negative) === 0);
+        return this.iuor(num);
+      };
+      BN.prototype.or = function or(num) {
+        if (this.length > num.length) return this.clone().ior(num);
+        return num.clone().ior(this);
+      };
+      BN.prototype.uor = function uor(num) {
+        if (this.length > num.length) return this.clone().iuor(num);
+        return num.clone().iuor(this);
+      };
+      BN.prototype.iuand = function iuand(num) {
+        var b;
+        if (this.length > num.length) {
+          b = num;
+        } else {
+          b = this;
+        }
+        for (var i = 0; i < b.length; i++) {
+          this.words[i] = this.words[i] & num.words[i];
+        }
+        this.length = b.length;
+        return this.strip();
+      };
+      BN.prototype.iand = function iand(num) {
+        assert((this.negative | num.negative) === 0);
+        return this.iuand(num);
+      };
+      BN.prototype.and = function and(num) {
+        if (this.length > num.length) return this.clone().iand(num);
+        return num.clone().iand(this);
+      };
+      BN.prototype.uand = function uand(num) {
+        if (this.length > num.length) return this.clone().iuand(num);
+        return num.clone().iuand(this);
+      };
+      BN.prototype.iuxor = function iuxor(num) {
+        var a;
+        var b;
+        if (this.length > num.length) {
+          a = this;
+          b = num;
+        } else {
+          a = num;
+          b = this;
+        }
+        for (var i = 0; i < b.length; i++) {
+          this.words[i] = a.words[i] ^ b.words[i];
+        }
+        if (this !== a) {
+          for (; i < a.length; i++) {
+            this.words[i] = a.words[i];
           }
         }
-        return postedTweets;
-      }
-      /**
-       * Reply to an existing tweet. Shortcut to `.tweet` with tweaked parameters.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/post-statuses-update
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.reply()` instead.
-       */
-      reply(status, in_reply_to_status_id, payload = {}) {
-        return this.tweet(status, {
-          auto_populate_reply_metadata: true,
-          in_reply_to_status_id,
-          ...payload
-        });
-      }
-      /**
-       * Delete an existing tweet belonging to you.
-       * https://developer.x.com/en/docs/twitter-api/v1/tweets/post-and-engage/api-reference/post-statuses-destroy-id
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.deleteTweet()` instead.
-       */
-      deleteTweet(tweetId) {
-        return this.post("statuses/destroy/:id.json", { tweet_mode: "extended" }, { params: { id: tweetId } });
-      }
-      /* User API */
-      /**
-       * Report the specified user as a spam account to Twitter.
-       * Additionally, optionally performs the equivalent of POST blocks/create on behalf of the authenticated user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/mute-block-report-users/api-reference/post-users-report_spam
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      reportUserAsSpam(options) {
-        return this.post("users/report_spam.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Turn on/off Retweets and device notifications from the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/post-friendships-update
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      updateFriendship(options) {
-        return this.post("friendships/update.json", options);
-      }
-      /**
-       * Follow the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/post-friendships-create
-       */
-      createFriendship(options) {
-        return this.post("friendships/create.json", options);
-      }
-      /**
-       * Unfollow the specified user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/follow-search-get-users/api-reference/post-friendships-destroy
-       */
-      destroyFriendship(options) {
-        return this.post("friendships/destroy.json", options);
-      }
-      /* Account API */
-      /**
-       * Update current account settings for authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/get-account-settings
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      updateAccountSettings(options) {
-        return this.post("account/settings.json", options);
-      }
-      /**
-       * Sets some values that users are able to set under the "Account" tab of their settings page.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/post-account-update_profile
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      updateAccountProfile(options) {
-        return this.post("account/update_profile.json", options);
-      }
-      /**
-       * Uploads a profile banner on behalf of the authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/post-account-update_profile_banner
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      async updateAccountProfileBanner(file, options = {}) {
-        const queryParams = {
-          banner: await (0, media_helpers_v1_1.readFileIntoBuffer)(file),
-          ...options
-        };
-        return this.post("account/update_profile_banner.json", queryParams, { forceBodyMode: "form-data" });
-      }
-      /**
-       * Updates the authenticating user's profile image.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/post-account-update_profile_image
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      async updateAccountProfileImage(file, options = {}) {
-        const queryParams = {
-          tweet_mode: "extended",
-          image: await (0, media_helpers_v1_1.readFileIntoBuffer)(file),
-          ...options
-        };
-        return this.post("account/update_profile_image.json", queryParams, { forceBodyMode: "form-data" });
-      }
-      /**
-       * Removes the uploaded profile banner for the authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/manage-account-settings/api-reference/post-account-remove_profile_banner
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      removeAccountProfileBanner() {
-        return this.post("account/remove_profile_banner.json");
-      }
-      /* Lists */
-      /**
-       * Creates a new list for the authenticated user.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-create
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.createList()` instead.
-       */
-      createList(options) {
-        return this.post("lists/create.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Updates the specified list. The authenticated user must own the list to be able to update it.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-update
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.updateList()` instead.
-       */
-      updateList(options) {
-        return this.post("lists/update.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Deletes the specified list. The authenticated user must own the list to be able to destroy it.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-destroy
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.removeList()` instead.
-       */
-      removeList(options) {
-        return this.post("lists/destroy.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Adds multiple members to a list, by specifying a comma-separated list of member ids or screen names.
-       * If you add a single `user_id` or `screen_name`, it will target `lists/members/create.json`, otherwise
-       * it will target `lists/members/create_all.json`.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-members-create_all
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.addListMember()` instead.
-       */
-      addListMembers(options) {
-        const hasMultiple = options.user_id && (0, helpers_1.hasMultipleItems)(options.user_id) || options.screen_name && (0, helpers_1.hasMultipleItems)(options.screen_name);
-        const endpoint = hasMultiple ? "lists/members/create_all.json" : "lists/members/create.json";
-        return this.post(endpoint, options);
-      }
-      /**
-       * Removes one or more members from a list, by specifying a comma-separated list of member ids or screen names.
-       * If you add a single `user_id` or `screen_name`, it will target `lists/members/destroy.json`, otherwise
-       * it will target `lists/members/destroy_all.json`.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-members-destroy_all
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.removeListMember()` instead.
-       */
-      removeListMembers(options) {
-        const hasMultiple = options.user_id && (0, helpers_1.hasMultipleItems)(options.user_id) || options.screen_name && (0, helpers_1.hasMultipleItems)(options.screen_name);
-        const endpoint = hasMultiple ? "lists/members/destroy_all.json" : "lists/members/destroy.json";
-        return this.post(endpoint, options);
-      }
-      /**
-       * Subscribes the authenticated user to the specified list.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-subscribers-create
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.subscribeToList()` instead.
-       */
-      subscribeToList(options) {
-        return this.post("lists/subscribers/create.json", { tweet_mode: "extended", ...options });
-      }
-      /**
-       * Unsubscribes the authenticated user of the specified list.
-       * https://developer.x.com/en/docs/twitter-api/v1/accounts-and-users/create-manage-lists/api-reference/post-lists-subscribers-destroy
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.unsubscribeOfList()` instead.
-       */
-      unsubscribeOfList(options) {
-        return this.post("lists/subscribers/destroy.json", { tweet_mode: "extended", ...options });
-      }
-      /* Media upload API */
-      /**
-       * This endpoint can be used to provide additional information about the uploaded media_id.
-       * This feature is currently only supported for images and GIFs.
-       * https://developer.x.com/en/docs/twitter-api/v1/media/upload-media/api-reference/post-media-metadata-create
-       *
-       * @deprecated v1.1 media endpoint, sunset by X in June 2025. Use `v2.createMediaMetadata()` instead.
-       */
-      createMediaMetadata(mediaId, metadata) {
-        return this.post("media/metadata/create.json", { media_id: mediaId, ...metadata }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX, forceBodyMode: "json" });
-      }
-      /**
-       * Use this endpoint to associate uploaded subtitles to an uploaded video. You can associate subtitles to video before or after Tweeting.
-       * **To obtain subtitle media ID, you must upload each subtitle file separately using `.uploadMedia()` method.**
-       *
-       * https://developer.x.com/en/docs/twitter-api/v1/media/upload-media/api-reference/post-media-subtitles-create
-       *
-       * @deprecated v1.1 media endpoint, sunset by X in June 2025. No v2 equivalent in this library.
-       */
-      createMediaSubtitles(mediaId, subtitles) {
-        return this.post("media/subtitles/create.json", { media_id: mediaId, media_category: "TweetVideo", subtitle_info: { subtitles } }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX, forceBodyMode: "json" });
-      }
-      /**
-       * Use this endpoint to dissociate subtitles from a video and delete the subtitles. You can dissociate subtitles from a video before or after Tweeting.
-       * https://developer.x.com/en/docs/twitter-api/v1/media/upload-media/api-reference/post-media-subtitles-delete
-       *
-       * @deprecated v1.1 media endpoint, sunset by X in June 2025. No v2 equivalent in this library.
-       */
-      deleteMediaSubtitles(mediaId, ...languages) {
-        return this.post("media/subtitles/delete.json", {
-          media_id: mediaId,
-          media_category: "TweetVideo",
-          subtitle_info: { subtitles: languages.map((lang) => ({ language_code: lang })) }
-        }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX, forceBodyMode: "json" });
-      }
-      async uploadMedia(file, options = {}, returnFullMediaData = false) {
-        var _a;
-        const chunkLength = (_a = options.chunkLength) !== null && _a !== void 0 ? _a : 1024 * 1024;
-        const { fileHandle, mediaCategory, fileSize, mimeType } = await this.getUploadMediaRequirements(file, options);
-        try {
-          const mediaData = await this.post(UPLOAD_ENDPOINT, {
-            command: "INIT",
-            total_bytes: fileSize,
-            media_type: mimeType,
-            media_category: mediaCategory,
-            additional_owners: options.additionalOwners,
-            shared: options.shared ? true : void 0
-          }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX });
-          await this.mediaChunkedUpload(fileHandle, chunkLength, mediaData.media_id_string, options.maxConcurrentUploads);
-          const fullMediaData = await this.post(UPLOAD_ENDPOINT, {
-            command: "FINALIZE",
-            media_id: mediaData.media_id_string
-          }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX });
-          if (fullMediaData.processing_info && fullMediaData.processing_info.state !== "succeeded") {
-            await this.awaitForMediaProcessingCompletion(fullMediaData);
-          }
-          if (returnFullMediaData) {
-            return fullMediaData;
-          } else {
-            return fullMediaData.media_id_string;
-          }
-        } finally {
-          if (typeof file === "number") {
-            fs.close(file, () => {
-            });
-          } else if (typeof fileHandle === "object" && !(fileHandle instanceof Buffer)) {
-            fileHandle.close();
+        this.length = a.length;
+        return this.strip();
+      };
+      BN.prototype.ixor = function ixor(num) {
+        assert((this.negative | num.negative) === 0);
+        return this.iuxor(num);
+      };
+      BN.prototype.xor = function xor(num) {
+        if (this.length > num.length) return this.clone().ixor(num);
+        return num.clone().ixor(this);
+      };
+      BN.prototype.uxor = function uxor(num) {
+        if (this.length > num.length) return this.clone().iuxor(num);
+        return num.clone().iuxor(this);
+      };
+      BN.prototype.inotn = function inotn(width) {
+        assert(typeof width === "number" && width >= 0);
+        var bytesNeeded = Math.ceil(width / 26) | 0;
+        var bitsLeft = width % 26;
+        this._expand(bytesNeeded);
+        if (bitsLeft > 0) {
+          bytesNeeded--;
+        }
+        for (var i = 0; i < bytesNeeded; i++) {
+          this.words[i] = ~this.words[i] & 67108863;
+        }
+        if (bitsLeft > 0) {
+          this.words[i] = ~this.words[i] & 67108863 >> 26 - bitsLeft;
+          i++;
+        }
+        for (; i < this.length; i++) {
+          this.words[i] = 0;
+        }
+        return this.strip();
+      };
+      BN.prototype.notn = function notn(width) {
+        return this.clone().inotn(width);
+      };
+      BN.prototype.setn = function setn(bit, val) {
+        assert(typeof bit === "number" && bit >= 0);
+        var off = bit / 26 | 0;
+        var wbit = bit % 26;
+        this._expand(off + 1);
+        if (val) {
+          this.words[off] = this.words[off] | 1 << wbit;
+        } else {
+          this.words[off] = this.words[off] & ~(1 << wbit);
+        }
+        return this.strip();
+      };
+      BN.prototype.iadd = function iadd(num) {
+        var r;
+        if (this.negative !== 0 && num.negative === 0) {
+          this.negative = 0;
+          r = this.isub(num);
+          this.negative ^= 1;
+          return this._normSign();
+        } else if (this.negative === 0 && num.negative !== 0) {
+          num.negative = 0;
+          r = this.isub(num);
+          num.negative = 1;
+          return r._normSign();
+        }
+        var a, b;
+        if (this.length > num.length) {
+          a = this;
+          b = num;
+        } else {
+          a = num;
+          b = this;
+        }
+        var carry = 0;
+        for (var i = 0; i < b.length; i++) {
+          r = (a.words[i] | 0) + (b.words[i] | 0) + carry;
+          this.words[i] = r & 67108863;
+          carry = r >>> 26;
+        }
+        for (; carry !== 0 && i < a.length; i++) {
+          r = (a.words[i] | 0) + carry;
+          this.words[i] = r & 67108863;
+          carry = r >>> 26;
+        }
+        this.length = a.length;
+        if (carry !== 0) {
+          this.words[this.length] = carry;
+          this.length++;
+        } else if (a !== this) {
+          for (; i < a.length; i++) {
+            this.words[i] = a.words[i];
           }
         }
-      }
-      async awaitForMediaProcessingCompletion(fullMediaData) {
-        var _a;
-        while (true) {
-          fullMediaData = await this.mediaInfo(fullMediaData.media_id_string);
-          const { processing_info } = fullMediaData;
-          if (!processing_info || processing_info.state === "succeeded") {
-            return;
-          }
-          if ((_a = processing_info.error) === null || _a === void 0 ? void 0 : _a.code) {
-            const { name, message } = processing_info.error;
-            throw new Error(`Failed to process media: ${name} - ${message}.`);
-          }
-          if (processing_info.state === "failed") {
-            throw new Error("Failed to process the media.");
-          }
-          if (processing_info.check_after_secs) {
-            await (0, media_helpers_v1_1.sleepSecs)(processing_info.check_after_secs);
-          } else {
-            await (0, media_helpers_v1_1.sleepSecs)(5);
-          }
-        }
-      }
-      async getUploadMediaRequirements(file, { mimeType, type, target, longVideo } = {}) {
-        let fileHandle;
-        try {
-          fileHandle = await (0, media_helpers_v1_1.getFileHandle)(file);
-          const realMimeType = (0, media_helpers_v1_1.getMimeType)(file, type, mimeType);
-          let mediaCategory;
-          if (realMimeType === types_1.EUploadMimeType.Mp4 && (!mimeType && !type && target !== "dm" || longVideo)) {
-            mediaCategory = "amplify_video";
-          } else {
-            mediaCategory = (0, media_helpers_v1_1.getMediaCategoryByMime)(realMimeType, target !== null && target !== void 0 ? target : "tweet");
-          }
-          return {
-            fileHandle,
-            mediaCategory,
-            fileSize: await (0, media_helpers_v1_1.getFileSizeFromFileHandle)(fileHandle),
-            mimeType: realMimeType
-          };
-        } catch (e) {
-          if (typeof file === "number") {
-            fs.close(file, () => {
-            });
-          } else if (typeof fileHandle === "object" && !(fileHandle instanceof Buffer)) {
-            fileHandle.close();
-          }
-          throw e;
-        }
-      }
-      async mediaChunkedUpload(fileHandle, chunkLength, mediaId, maxConcurrentUploads = 3) {
-        let chunkIndex = 0;
-        if (maxConcurrentUploads < 1) {
-          throw new RangeError("Bad maxConcurrentUploads parameter.");
-        }
-        const buffer = fileHandle instanceof Buffer ? void 0 : Buffer.alloc(chunkLength);
-        let readBuffer;
-        let nread;
-        let offset = 0;
-        [readBuffer, nread] = await (0, media_helpers_v1_1.readNextPartOf)(fileHandle, chunkLength, offset, buffer);
-        offset += nread;
-        const currentUploads = /* @__PURE__ */ new Set();
-        while (nread) {
-          const mediaBufferPart = readBuffer.slice(0, nread);
-          if (mediaBufferPart.length) {
-            const request = this.post(UPLOAD_ENDPOINT, {
-              command: "APPEND",
-              media_id: mediaId,
-              segment_index: chunkIndex,
-              media: mediaBufferPart
-            }, { prefix: globals_1.API_V1_1_UPLOAD_PREFIX });
-            currentUploads.add(request);
-            request.then(() => {
-              currentUploads.delete(request);
-            });
-            chunkIndex++;
-          }
-          if (currentUploads.size >= maxConcurrentUploads) {
-            await Promise.race(currentUploads);
-          }
-          [readBuffer, nread] = await (0, media_helpers_v1_1.readNextPartOf)(fileHandle, chunkLength, offset, buffer);
-          offset += nread;
-        }
-        await Promise.all([...currentUploads]);
-      }
-    };
-    exports2.default = TwitterApiv1ReadWrite;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v1/client.v1.js
-var require_client_v1 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v1/client.v1.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterApiv1 = void 0;
-    var globals_1 = require_globals();
-    var dm_paginator_v1_1 = require_dm_paginator_v1();
-    var types_1 = require_types();
-    var client_v1_write_1 = __importDefault(require_client_v1_write());
-    var TwitterApiv1 = class extends client_v1_write_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V1_1_PREFIX;
-      }
-      /**
-       * Get a client with read/write rights.
-       */
-      get readWrite() {
         return this;
-      }
-      /* Direct messages */
-      // Part: Sending and receiving events
-      /**
-       * Publishes a new message_create event resulting in a Direct Message sent to a specified user from the authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/sending-and-receiving/api-reference/new-event
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.sendDmToParticipant()` instead.
-       */
-      sendDm({ recipient_id, custom_profile_id, ...params }) {
-        const args = {
-          event: {
-            type: types_1.EDirectMessageEventTypeV1.Create,
-            [types_1.EDirectMessageEventTypeV1.Create]: {
-              target: { recipient_id },
-              message_data: params
-            }
-          }
-        };
-        if (custom_profile_id) {
-          args.event[types_1.EDirectMessageEventTypeV1.Create].custom_profile_id = custom_profile_id;
+      };
+      BN.prototype.add = function add(num) {
+        var res;
+        if (num.negative !== 0 && this.negative === 0) {
+          num.negative = 0;
+          res = this.sub(num);
+          num.negative ^= 1;
+          return res;
+        } else if (num.negative === 0 && this.negative !== 0) {
+          this.negative = 0;
+          res = num.sub(this);
+          this.negative = 1;
+          return res;
         }
-        return this.post("direct_messages/events/new.json", args, {
-          forceBodyMode: "json"
-        });
-      }
-      /**
-       * Returns a single Direct Message event by the given id.
-       *
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/sending-and-receiving/api-reference/get-event
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.dmEvent()` instead.
-       */
-      getDmEvent(id) {
-        return this.get("direct_messages/events/show.json", { id });
-      }
-      /**
-       * Deletes the direct message specified in the required ID parameter.
-       * The authenticating user must be the recipient of the specified direct message.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/sending-and-receiving/api-reference/delete-message-event
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.deleteDmEvent()` instead.
-       */
-      deleteDm(id) {
-        return this.delete("direct_messages/events/destroy.json", { id });
-      }
-      /**
-       * Returns all Direct Message events (both sent and received) within the last 30 days.
-       * Sorted in reverse-chronological order.
-       *
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/sending-and-receiving/api-reference/list-events
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Use `v2.listDmEvents()` instead.
-       */
-      async listDmEvents(args = {}) {
-        const queryParams = { ...args };
-        const initialRq = await this.get("direct_messages/events/list.json", queryParams, { fullResponse: true });
-        return new dm_paginator_v1_1.DmEventsV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      // Part: Welcome messages (events)
-      /**
-       * Creates a new Welcome Message that will be stored and sent in the future from the authenticating user in defined circumstances.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/new-welcome-message
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      newWelcomeDm(name, data) {
-        const args = {
-          [types_1.EDirectMessageEventTypeV1.WelcomeCreate]: {
-            name,
-            message_data: data
-          }
-        };
-        return this.post("direct_messages/welcome_messages/new.json", args, {
-          forceBodyMode: "json"
-        });
-      }
-      /**
-       * Returns a Welcome Message by the given id.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/get-welcome-message
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      getWelcomeDm(id) {
-        return this.get("direct_messages/welcome_messages/show.json", { id });
-      }
-      /**
-       * Deletes a Welcome Message by the given id.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/delete-welcome-message
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      deleteWelcomeDm(id) {
-        return this.delete("direct_messages/welcome_messages/destroy.json", { id });
-      }
-      /**
-       * Updates a Welcome Message by the given ID.
-       * Updates to the welcome_message object are atomic.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/update-welcome-message
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      updateWelcomeDm(id, data) {
-        const args = { message_data: data };
-        return this.put("direct_messages/welcome_messages/update.json", args, {
-          forceBodyMode: "json",
-          query: { id }
-        });
-      }
-      /**
-       * Returns all Direct Message events (both sent and received) within the last 30 days.
-       * Sorted in reverse-chronological order.
-       *
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/sending-and-receiving/api-reference/list-events
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      async listWelcomeDms(args = {}) {
-        const queryParams = { ...args };
-        const initialRq = await this.get("direct_messages/welcome_messages/list.json", queryParams, { fullResponse: true });
-        return new dm_paginator_v1_1.WelcomeDmV1Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      // Part: Welcome message (rules)
-      /**
-       * Creates a new Welcome Message Rule that determines which Welcome Message will be shown in a given conversation.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/new-welcome-message-rule
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      newWelcomeDmRule(welcomeMessageId) {
-        return this.post("direct_messages/welcome_messages/rules/new.json", {
-          welcome_message_rule: { welcome_message_id: welcomeMessageId }
-        }, {
-          forceBodyMode: "json"
-        });
-      }
-      /**
-       * Returns a Welcome Message Rule by the given id.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/get-welcome-message-rule
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      getWelcomeDmRule(id) {
-        return this.get("direct_messages/welcome_messages/rules/show.json", { id });
-      }
-      /**
-       * Deletes a Welcome Message Rule by the given id.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/delete-welcome-message-rule
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      deleteWelcomeDmRule(id) {
-        return this.delete("direct_messages/welcome_messages/rules/destroy.json", { id });
-      }
-      /**
-       * Retrieves all welcome DM rules for this account.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/welcome-messages/api-reference/list-welcome-message-rules
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      async listWelcomeDmRules(args = {}) {
-        const queryParams = { ...args };
-        return this.get("direct_messages/welcome_messages/rules/list.json", queryParams);
-      }
-      /**
-       * Set the current showed welcome message for logged account ; wrapper for Welcome DM rules.
-       * Test if a rule already exists, delete if any, then create a rule for current message ID.
-       *
-       * If you don't have already a welcome message, create it with `.newWelcomeMessage`.
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. Welcome messages have no v2 equivalent.
-       */
-      async setWelcomeDm(welcomeMessageId, deleteAssociatedWelcomeDmWhenDeletingRule = true) {
-        var _a;
-        const existingRules = await this.listWelcomeDmRules();
-        if ((_a = existingRules.welcome_message_rules) === null || _a === void 0 ? void 0 : _a.length) {
-          for (const rule of existingRules.welcome_message_rules) {
-            await this.deleteWelcomeDmRule(rule.id);
-            if (deleteAssociatedWelcomeDmWhenDeletingRule) {
-              await this.deleteWelcomeDm(rule.welcome_message_id);
-            }
+        if (this.length > num.length) return this.clone().iadd(num);
+        return num.clone().iadd(this);
+      };
+      BN.prototype.isub = function isub(num) {
+        if (num.negative !== 0) {
+          num.negative = 0;
+          var r = this.iadd(num);
+          num.negative = 1;
+          return r._normSign();
+        } else if (this.negative !== 0) {
+          this.negative = 0;
+          this.iadd(num);
+          this.negative = 1;
+          return this._normSign();
+        }
+        var cmp = this.cmp(num);
+        if (cmp === 0) {
+          this.negative = 0;
+          this.length = 1;
+          this.words[0] = 0;
+          return this;
+        }
+        var a, b;
+        if (cmp > 0) {
+          a = this;
+          b = num;
+        } else {
+          a = num;
+          b = this;
+        }
+        var carry = 0;
+        for (var i = 0; i < b.length; i++) {
+          r = (a.words[i] | 0) - (b.words[i] | 0) + carry;
+          carry = r >> 26;
+          this.words[i] = r & 67108863;
+        }
+        for (; carry !== 0 && i < a.length; i++) {
+          r = (a.words[i] | 0) + carry;
+          carry = r >> 26;
+          this.words[i] = r & 67108863;
+        }
+        if (carry === 0 && i < a.length && a !== this) {
+          for (; i < a.length; i++) {
+            this.words[i] = a.words[i];
           }
         }
-        return this.newWelcomeDmRule(welcomeMessageId);
-      }
-      // Part: Read indicator
-      /**
-       * Marks a message as read in the recipient’s Direct Message conversation view with the sender.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/typing-indicator-and-read-receipts/api-reference/new-read-receipt
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      markDmAsRead(lastEventId, recipientId) {
-        return this.post("direct_messages/mark_read.json", {
-          last_read_event_id: lastEventId,
-          recipient_id: recipientId
-        }, { forceBodyMode: "url" });
-      }
-      /**
-       * Displays a visual typing indicator in the recipient’s Direct Message conversation view with the sender.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/typing-indicator-and-read-receipts/api-reference/new-typing-indicator
-       *
-       * @deprecated v1.1 endpoint, no longer available on most X API plans. No v2 equivalent in this library.
-       */
-      indicateDmTyping(recipientId) {
-        return this.post("direct_messages/indicate_typing.json", {
-          recipient_id: recipientId
-        }, { forceBodyMode: "url" });
-      }
-      // Part: Images
-      /**
-       * Get a single image attached to a direct message. TwitterApi client must be logged with OAuth 1.0a.
-       * https://developer.x.com/en/docs/twitter-api/v1/direct-messages/message-attachments/guides/retrieving-media
-       */
-      async downloadDmImage(urlOrDm) {
-        if (typeof urlOrDm !== "string") {
-          const attachment = urlOrDm[types_1.EDirectMessageEventTypeV1.Create].message_data.attachment;
-          if (!attachment) {
-            throw new Error("The given direct message doesn't contain any attachment");
+        this.length = Math.max(this.length, i);
+        if (a !== this) {
+          this.negative = 1;
+        }
+        return this.strip();
+      };
+      BN.prototype.sub = function sub(num) {
+        return this.clone().isub(num);
+      };
+      function smallMulTo(self, num, out) {
+        out.negative = num.negative ^ self.negative;
+        var len = self.length + num.length | 0;
+        out.length = len;
+        len = len - 1 | 0;
+        var a = self.words[0] | 0;
+        var b = num.words[0] | 0;
+        var r = a * b;
+        var lo = r & 67108863;
+        var carry = r / 67108864 | 0;
+        out.words[0] = lo;
+        for (var k = 1; k < len; k++) {
+          var ncarry = carry >>> 26;
+          var rword = carry & 67108863;
+          var maxJ = Math.min(k, num.length - 1);
+          for (var j = Math.max(0, k - self.length + 1); j <= maxJ; j++) {
+            var i = k - j | 0;
+            a = self.words[i] | 0;
+            b = num.words[j] | 0;
+            r = a * b + rword;
+            ncarry += r / 67108864 | 0;
+            rword = r & 67108863;
           }
-          urlOrDm = attachment.media.media_url_https;
+          out.words[k] = rword | 0;
+          carry = ncarry | 0;
         }
-        const data = await this.get(urlOrDm, void 0, { forceParseMode: "buffer", prefix: "" });
-        if (!data.length) {
-          throw new Error("Image not found. Make sure you are logged with credentials able to access direct messages, and check the URL.");
+        if (carry !== 0) {
+          out.words[k] = carry | 0;
+        } else {
+          out.length--;
         }
-        return data;
+        return out.strip();
       }
-    };
-    exports2.TwitterApiv1 = TwitterApiv1;
-    exports2.default = TwitterApiv1;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2/includes.v2.helper.js
-var require_includes_v2_helper = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2/includes.v2.helper.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterV2IncludesHelper = void 0;
-    var TwitterV2IncludesHelper = class _TwitterV2IncludesHelper {
-      constructor(result) {
-        this.result = result;
-      }
-      /* Tweets */
-      get tweets() {
-        return _TwitterV2IncludesHelper.tweets(this.result);
-      }
-      static tweets(result) {
-        var _a, _b;
-        return (_b = (_a = result.includes) === null || _a === void 0 ? void 0 : _a.tweets) !== null && _b !== void 0 ? _b : [];
-      }
-      tweetById(id) {
-        return _TwitterV2IncludesHelper.tweetById(this.result, id);
-      }
-      static tweetById(result, id) {
-        return this.tweets(result).find((tweet) => tweet.id === id);
-      }
-      /** Retweet associated with the given tweet (*`referenced_tweets.id`*) */
-      retweet(tweet) {
-        return _TwitterV2IncludesHelper.retweet(this.result, tweet);
-      }
-      /** Retweet associated with the given tweet (*`referenced_tweets.id`*) */
-      static retweet(result, tweet) {
-        var _a;
-        const retweetIds = ((_a = tweet.referenced_tweets) !== null && _a !== void 0 ? _a : []).filter((ref) => ref.type === "retweeted").map((ref) => ref.id);
-        return this.tweets(result).find((t) => retweetIds.includes(t.id));
-      }
-      /** Quoted tweet associated with the given tweet (*`referenced_tweets.id`*) */
-      quote(tweet) {
-        return _TwitterV2IncludesHelper.quote(this.result, tweet);
-      }
-      /** Quoted tweet associated with the given tweet (*`referenced_tweets.id`*) */
-      static quote(result, tweet) {
-        var _a;
-        const quoteIds = ((_a = tweet.referenced_tweets) !== null && _a !== void 0 ? _a : []).filter((ref) => ref.type === "quoted").map((ref) => ref.id);
-        return this.tweets(result).find((t) => quoteIds.includes(t.id));
-      }
-      /** Tweet whose has been answered by the given tweet (*`referenced_tweets.id`*) */
-      repliedTo(tweet) {
-        return _TwitterV2IncludesHelper.repliedTo(this.result, tweet);
-      }
-      /** Tweet whose has been answered by the given tweet (*`referenced_tweets.id`*) */
-      static repliedTo(result, tweet) {
-        var _a;
-        const repliesIds = ((_a = tweet.referenced_tweets) !== null && _a !== void 0 ? _a : []).filter((ref) => ref.type === "replied_to").map((ref) => ref.id);
-        return this.tweets(result).find((t) => repliesIds.includes(t.id));
-      }
-      /** Tweet author user object of the given tweet (*`author_id`* or *`referenced_tweets.id.author_id`*) */
-      author(tweet) {
-        return _TwitterV2IncludesHelper.author(this.result, tweet);
-      }
-      /** Tweet author user object of the given tweet (*`author_id`* or *`referenced_tweets.id.author_id`*) */
-      static author(result, tweet) {
-        const authorId = tweet.author_id;
-        return authorId ? this.users(result).find((u) => u.id === authorId) : void 0;
-      }
-      /** Tweet author user object of the tweet answered by the given tweet (*`in_reply_to_user_id`*) */
-      repliedToAuthor(tweet) {
-        return _TwitterV2IncludesHelper.repliedToAuthor(this.result, tweet);
-      }
-      /** Tweet author user object of the tweet answered by the given tweet (*`in_reply_to_user_id`*) */
-      static repliedToAuthor(result, tweet) {
-        const inReplyUserId = tweet.in_reply_to_user_id;
-        return inReplyUserId ? this.users(result).find((u) => u.id === inReplyUserId) : void 0;
-      }
-      /* Users */
-      get users() {
-        return _TwitterV2IncludesHelper.users(this.result);
-      }
-      static users(result) {
-        var _a, _b;
-        return (_b = (_a = result.includes) === null || _a === void 0 ? void 0 : _a.users) !== null && _b !== void 0 ? _b : [];
-      }
-      userById(id) {
-        return _TwitterV2IncludesHelper.userById(this.result, id);
-      }
-      static userById(result, id) {
-        return this.users(result).find((u) => u.id === id);
-      }
-      /** Pinned tweet of the given user (*`pinned_tweet_id`*) */
-      pinnedTweet(user) {
-        return _TwitterV2IncludesHelper.pinnedTweet(this.result, user);
-      }
-      /** Pinned tweet of the given user (*`pinned_tweet_id`*) */
-      static pinnedTweet(result, user) {
-        return user.pinned_tweet_id ? this.tweets(result).find((t) => t.id === user.pinned_tweet_id) : void 0;
-      }
-      /* Medias */
-      get media() {
-        return _TwitterV2IncludesHelper.media(this.result);
-      }
-      static media(result) {
-        var _a, _b;
-        return (_b = (_a = result.includes) === null || _a === void 0 ? void 0 : _a.media) !== null && _b !== void 0 ? _b : [];
-      }
-      /** Medias associated with the given tweet (*`attachments.media_keys`*) */
-      medias(tweet) {
-        return _TwitterV2IncludesHelper.medias(this.result, tweet);
-      }
-      /** Medias associated with the given tweet (*`attachments.media_keys`*) */
-      static medias(result, tweet) {
-        var _a, _b;
-        const keys = (_b = (_a = tweet.attachments) === null || _a === void 0 ? void 0 : _a.media_keys) !== null && _b !== void 0 ? _b : [];
-        return this.media(result).filter((m) => keys.includes(m.media_key));
-      }
-      /* Polls */
-      get polls() {
-        return _TwitterV2IncludesHelper.polls(this.result);
-      }
-      static polls(result) {
-        var _a, _b;
-        return (_b = (_a = result.includes) === null || _a === void 0 ? void 0 : _a.polls) !== null && _b !== void 0 ? _b : [];
-      }
-      /** Poll associated with the given tweet (*`attachments.poll_ids`*) */
-      poll(tweet) {
-        return _TwitterV2IncludesHelper.poll(this.result, tweet);
-      }
-      /** Poll associated with the given tweet (*`attachments.poll_ids`*) */
-      static poll(result, tweet) {
-        var _a, _b;
-        const pollIds = (_b = (_a = tweet.attachments) === null || _a === void 0 ? void 0 : _a.poll_ids) !== null && _b !== void 0 ? _b : [];
-        if (pollIds.length) {
-          const pollId = pollIds[0];
-          return this.polls(result).find((p) => p.id === pollId);
+      var comb10MulTo = function comb10MulTo2(self, num, out) {
+        var a = self.words;
+        var b = num.words;
+        var o = out.words;
+        var c = 0;
+        var lo;
+        var mid;
+        var hi;
+        var a0 = a[0] | 0;
+        var al0 = a0 & 8191;
+        var ah0 = a0 >>> 13;
+        var a1 = a[1] | 0;
+        var al1 = a1 & 8191;
+        var ah1 = a1 >>> 13;
+        var a2 = a[2] | 0;
+        var al2 = a2 & 8191;
+        var ah2 = a2 >>> 13;
+        var a3 = a[3] | 0;
+        var al3 = a3 & 8191;
+        var ah3 = a3 >>> 13;
+        var a4 = a[4] | 0;
+        var al4 = a4 & 8191;
+        var ah4 = a4 >>> 13;
+        var a5 = a[5] | 0;
+        var al5 = a5 & 8191;
+        var ah5 = a5 >>> 13;
+        var a6 = a[6] | 0;
+        var al6 = a6 & 8191;
+        var ah6 = a6 >>> 13;
+        var a7 = a[7] | 0;
+        var al7 = a7 & 8191;
+        var ah7 = a7 >>> 13;
+        var a8 = a[8] | 0;
+        var al8 = a8 & 8191;
+        var ah8 = a8 >>> 13;
+        var a9 = a[9] | 0;
+        var al9 = a9 & 8191;
+        var ah9 = a9 >>> 13;
+        var b0 = b[0] | 0;
+        var bl0 = b0 & 8191;
+        var bh0 = b0 >>> 13;
+        var b1 = b[1] | 0;
+        var bl1 = b1 & 8191;
+        var bh1 = b1 >>> 13;
+        var b2 = b[2] | 0;
+        var bl2 = b2 & 8191;
+        var bh2 = b2 >>> 13;
+        var b3 = b[3] | 0;
+        var bl3 = b3 & 8191;
+        var bh3 = b3 >>> 13;
+        var b4 = b[4] | 0;
+        var bl4 = b4 & 8191;
+        var bh4 = b4 >>> 13;
+        var b5 = b[5] | 0;
+        var bl5 = b5 & 8191;
+        var bh5 = b5 >>> 13;
+        var b6 = b[6] | 0;
+        var bl6 = b6 & 8191;
+        var bh6 = b6 >>> 13;
+        var b7 = b[7] | 0;
+        var bl7 = b7 & 8191;
+        var bh7 = b7 >>> 13;
+        var b8 = b[8] | 0;
+        var bl8 = b8 & 8191;
+        var bh8 = b8 >>> 13;
+        var b9 = b[9] | 0;
+        var bl9 = b9 & 8191;
+        var bh9 = b9 >>> 13;
+        out.negative = self.negative ^ num.negative;
+        out.length = 19;
+        lo = Math.imul(al0, bl0);
+        mid = Math.imul(al0, bh0);
+        mid = mid + Math.imul(ah0, bl0) | 0;
+        hi = Math.imul(ah0, bh0);
+        var w0 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w0 >>> 26) | 0;
+        w0 &= 67108863;
+        lo = Math.imul(al1, bl0);
+        mid = Math.imul(al1, bh0);
+        mid = mid + Math.imul(ah1, bl0) | 0;
+        hi = Math.imul(ah1, bh0);
+        lo = lo + Math.imul(al0, bl1) | 0;
+        mid = mid + Math.imul(al0, bh1) | 0;
+        mid = mid + Math.imul(ah0, bl1) | 0;
+        hi = hi + Math.imul(ah0, bh1) | 0;
+        var w1 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w1 >>> 26) | 0;
+        w1 &= 67108863;
+        lo = Math.imul(al2, bl0);
+        mid = Math.imul(al2, bh0);
+        mid = mid + Math.imul(ah2, bl0) | 0;
+        hi = Math.imul(ah2, bh0);
+        lo = lo + Math.imul(al1, bl1) | 0;
+        mid = mid + Math.imul(al1, bh1) | 0;
+        mid = mid + Math.imul(ah1, bl1) | 0;
+        hi = hi + Math.imul(ah1, bh1) | 0;
+        lo = lo + Math.imul(al0, bl2) | 0;
+        mid = mid + Math.imul(al0, bh2) | 0;
+        mid = mid + Math.imul(ah0, bl2) | 0;
+        hi = hi + Math.imul(ah0, bh2) | 0;
+        var w2 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w2 >>> 26) | 0;
+        w2 &= 67108863;
+        lo = Math.imul(al3, bl0);
+        mid = Math.imul(al3, bh0);
+        mid = mid + Math.imul(ah3, bl0) | 0;
+        hi = Math.imul(ah3, bh0);
+        lo = lo + Math.imul(al2, bl1) | 0;
+        mid = mid + Math.imul(al2, bh1) | 0;
+        mid = mid + Math.imul(ah2, bl1) | 0;
+        hi = hi + Math.imul(ah2, bh1) | 0;
+        lo = lo + Math.imul(al1, bl2) | 0;
+        mid = mid + Math.imul(al1, bh2) | 0;
+        mid = mid + Math.imul(ah1, bl2) | 0;
+        hi = hi + Math.imul(ah1, bh2) | 0;
+        lo = lo + Math.imul(al0, bl3) | 0;
+        mid = mid + Math.imul(al0, bh3) | 0;
+        mid = mid + Math.imul(ah0, bl3) | 0;
+        hi = hi + Math.imul(ah0, bh3) | 0;
+        var w3 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w3 >>> 26) | 0;
+        w3 &= 67108863;
+        lo = Math.imul(al4, bl0);
+        mid = Math.imul(al4, bh0);
+        mid = mid + Math.imul(ah4, bl0) | 0;
+        hi = Math.imul(ah4, bh0);
+        lo = lo + Math.imul(al3, bl1) | 0;
+        mid = mid + Math.imul(al3, bh1) | 0;
+        mid = mid + Math.imul(ah3, bl1) | 0;
+        hi = hi + Math.imul(ah3, bh1) | 0;
+        lo = lo + Math.imul(al2, bl2) | 0;
+        mid = mid + Math.imul(al2, bh2) | 0;
+        mid = mid + Math.imul(ah2, bl2) | 0;
+        hi = hi + Math.imul(ah2, bh2) | 0;
+        lo = lo + Math.imul(al1, bl3) | 0;
+        mid = mid + Math.imul(al1, bh3) | 0;
+        mid = mid + Math.imul(ah1, bl3) | 0;
+        hi = hi + Math.imul(ah1, bh3) | 0;
+        lo = lo + Math.imul(al0, bl4) | 0;
+        mid = mid + Math.imul(al0, bh4) | 0;
+        mid = mid + Math.imul(ah0, bl4) | 0;
+        hi = hi + Math.imul(ah0, bh4) | 0;
+        var w4 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w4 >>> 26) | 0;
+        w4 &= 67108863;
+        lo = Math.imul(al5, bl0);
+        mid = Math.imul(al5, bh0);
+        mid = mid + Math.imul(ah5, bl0) | 0;
+        hi = Math.imul(ah5, bh0);
+        lo = lo + Math.imul(al4, bl1) | 0;
+        mid = mid + Math.imul(al4, bh1) | 0;
+        mid = mid + Math.imul(ah4, bl1) | 0;
+        hi = hi + Math.imul(ah4, bh1) | 0;
+        lo = lo + Math.imul(al3, bl2) | 0;
+        mid = mid + Math.imul(al3, bh2) | 0;
+        mid = mid + Math.imul(ah3, bl2) | 0;
+        hi = hi + Math.imul(ah3, bh2) | 0;
+        lo = lo + Math.imul(al2, bl3) | 0;
+        mid = mid + Math.imul(al2, bh3) | 0;
+        mid = mid + Math.imul(ah2, bl3) | 0;
+        hi = hi + Math.imul(ah2, bh3) | 0;
+        lo = lo + Math.imul(al1, bl4) | 0;
+        mid = mid + Math.imul(al1, bh4) | 0;
+        mid = mid + Math.imul(ah1, bl4) | 0;
+        hi = hi + Math.imul(ah1, bh4) | 0;
+        lo = lo + Math.imul(al0, bl5) | 0;
+        mid = mid + Math.imul(al0, bh5) | 0;
+        mid = mid + Math.imul(ah0, bl5) | 0;
+        hi = hi + Math.imul(ah0, bh5) | 0;
+        var w5 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w5 >>> 26) | 0;
+        w5 &= 67108863;
+        lo = Math.imul(al6, bl0);
+        mid = Math.imul(al6, bh0);
+        mid = mid + Math.imul(ah6, bl0) | 0;
+        hi = Math.imul(ah6, bh0);
+        lo = lo + Math.imul(al5, bl1) | 0;
+        mid = mid + Math.imul(al5, bh1) | 0;
+        mid = mid + Math.imul(ah5, bl1) | 0;
+        hi = hi + Math.imul(ah5, bh1) | 0;
+        lo = lo + Math.imul(al4, bl2) | 0;
+        mid = mid + Math.imul(al4, bh2) | 0;
+        mid = mid + Math.imul(ah4, bl2) | 0;
+        hi = hi + Math.imul(ah4, bh2) | 0;
+        lo = lo + Math.imul(al3, bl3) | 0;
+        mid = mid + Math.imul(al3, bh3) | 0;
+        mid = mid + Math.imul(ah3, bl3) | 0;
+        hi = hi + Math.imul(ah3, bh3) | 0;
+        lo = lo + Math.imul(al2, bl4) | 0;
+        mid = mid + Math.imul(al2, bh4) | 0;
+        mid = mid + Math.imul(ah2, bl4) | 0;
+        hi = hi + Math.imul(ah2, bh4) | 0;
+        lo = lo + Math.imul(al1, bl5) | 0;
+        mid = mid + Math.imul(al1, bh5) | 0;
+        mid = mid + Math.imul(ah1, bl5) | 0;
+        hi = hi + Math.imul(ah1, bh5) | 0;
+        lo = lo + Math.imul(al0, bl6) | 0;
+        mid = mid + Math.imul(al0, bh6) | 0;
+        mid = mid + Math.imul(ah0, bl6) | 0;
+        hi = hi + Math.imul(ah0, bh6) | 0;
+        var w6 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w6 >>> 26) | 0;
+        w6 &= 67108863;
+        lo = Math.imul(al7, bl0);
+        mid = Math.imul(al7, bh0);
+        mid = mid + Math.imul(ah7, bl0) | 0;
+        hi = Math.imul(ah7, bh0);
+        lo = lo + Math.imul(al6, bl1) | 0;
+        mid = mid + Math.imul(al6, bh1) | 0;
+        mid = mid + Math.imul(ah6, bl1) | 0;
+        hi = hi + Math.imul(ah6, bh1) | 0;
+        lo = lo + Math.imul(al5, bl2) | 0;
+        mid = mid + Math.imul(al5, bh2) | 0;
+        mid = mid + Math.imul(ah5, bl2) | 0;
+        hi = hi + Math.imul(ah5, bh2) | 0;
+        lo = lo + Math.imul(al4, bl3) | 0;
+        mid = mid + Math.imul(al4, bh3) | 0;
+        mid = mid + Math.imul(ah4, bl3) | 0;
+        hi = hi + Math.imul(ah4, bh3) | 0;
+        lo = lo + Math.imul(al3, bl4) | 0;
+        mid = mid + Math.imul(al3, bh4) | 0;
+        mid = mid + Math.imul(ah3, bl4) | 0;
+        hi = hi + Math.imul(ah3, bh4) | 0;
+        lo = lo + Math.imul(al2, bl5) | 0;
+        mid = mid + Math.imul(al2, bh5) | 0;
+        mid = mid + Math.imul(ah2, bl5) | 0;
+        hi = hi + Math.imul(ah2, bh5) | 0;
+        lo = lo + Math.imul(al1, bl6) | 0;
+        mid = mid + Math.imul(al1, bh6) | 0;
+        mid = mid + Math.imul(ah1, bl6) | 0;
+        hi = hi + Math.imul(ah1, bh6) | 0;
+        lo = lo + Math.imul(al0, bl7) | 0;
+        mid = mid + Math.imul(al0, bh7) | 0;
+        mid = mid + Math.imul(ah0, bl7) | 0;
+        hi = hi + Math.imul(ah0, bh7) | 0;
+        var w7 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w7 >>> 26) | 0;
+        w7 &= 67108863;
+        lo = Math.imul(al8, bl0);
+        mid = Math.imul(al8, bh0);
+        mid = mid + Math.imul(ah8, bl0) | 0;
+        hi = Math.imul(ah8, bh0);
+        lo = lo + Math.imul(al7, bl1) | 0;
+        mid = mid + Math.imul(al7, bh1) | 0;
+        mid = mid + Math.imul(ah7, bl1) | 0;
+        hi = hi + Math.imul(ah7, bh1) | 0;
+        lo = lo + Math.imul(al6, bl2) | 0;
+        mid = mid + Math.imul(al6, bh2) | 0;
+        mid = mid + Math.imul(ah6, bl2) | 0;
+        hi = hi + Math.imul(ah6, bh2) | 0;
+        lo = lo + Math.imul(al5, bl3) | 0;
+        mid = mid + Math.imul(al5, bh3) | 0;
+        mid = mid + Math.imul(ah5, bl3) | 0;
+        hi = hi + Math.imul(ah5, bh3) | 0;
+        lo = lo + Math.imul(al4, bl4) | 0;
+        mid = mid + Math.imul(al4, bh4) | 0;
+        mid = mid + Math.imul(ah4, bl4) | 0;
+        hi = hi + Math.imul(ah4, bh4) | 0;
+        lo = lo + Math.imul(al3, bl5) | 0;
+        mid = mid + Math.imul(al3, bh5) | 0;
+        mid = mid + Math.imul(ah3, bl5) | 0;
+        hi = hi + Math.imul(ah3, bh5) | 0;
+        lo = lo + Math.imul(al2, bl6) | 0;
+        mid = mid + Math.imul(al2, bh6) | 0;
+        mid = mid + Math.imul(ah2, bl6) | 0;
+        hi = hi + Math.imul(ah2, bh6) | 0;
+        lo = lo + Math.imul(al1, bl7) | 0;
+        mid = mid + Math.imul(al1, bh7) | 0;
+        mid = mid + Math.imul(ah1, bl7) | 0;
+        hi = hi + Math.imul(ah1, bh7) | 0;
+        lo = lo + Math.imul(al0, bl8) | 0;
+        mid = mid + Math.imul(al0, bh8) | 0;
+        mid = mid + Math.imul(ah0, bl8) | 0;
+        hi = hi + Math.imul(ah0, bh8) | 0;
+        var w8 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w8 >>> 26) | 0;
+        w8 &= 67108863;
+        lo = Math.imul(al9, bl0);
+        mid = Math.imul(al9, bh0);
+        mid = mid + Math.imul(ah9, bl0) | 0;
+        hi = Math.imul(ah9, bh0);
+        lo = lo + Math.imul(al8, bl1) | 0;
+        mid = mid + Math.imul(al8, bh1) | 0;
+        mid = mid + Math.imul(ah8, bl1) | 0;
+        hi = hi + Math.imul(ah8, bh1) | 0;
+        lo = lo + Math.imul(al7, bl2) | 0;
+        mid = mid + Math.imul(al7, bh2) | 0;
+        mid = mid + Math.imul(ah7, bl2) | 0;
+        hi = hi + Math.imul(ah7, bh2) | 0;
+        lo = lo + Math.imul(al6, bl3) | 0;
+        mid = mid + Math.imul(al6, bh3) | 0;
+        mid = mid + Math.imul(ah6, bl3) | 0;
+        hi = hi + Math.imul(ah6, bh3) | 0;
+        lo = lo + Math.imul(al5, bl4) | 0;
+        mid = mid + Math.imul(al5, bh4) | 0;
+        mid = mid + Math.imul(ah5, bl4) | 0;
+        hi = hi + Math.imul(ah5, bh4) | 0;
+        lo = lo + Math.imul(al4, bl5) | 0;
+        mid = mid + Math.imul(al4, bh5) | 0;
+        mid = mid + Math.imul(ah4, bl5) | 0;
+        hi = hi + Math.imul(ah4, bh5) | 0;
+        lo = lo + Math.imul(al3, bl6) | 0;
+        mid = mid + Math.imul(al3, bh6) | 0;
+        mid = mid + Math.imul(ah3, bl6) | 0;
+        hi = hi + Math.imul(ah3, bh6) | 0;
+        lo = lo + Math.imul(al2, bl7) | 0;
+        mid = mid + Math.imul(al2, bh7) | 0;
+        mid = mid + Math.imul(ah2, bl7) | 0;
+        hi = hi + Math.imul(ah2, bh7) | 0;
+        lo = lo + Math.imul(al1, bl8) | 0;
+        mid = mid + Math.imul(al1, bh8) | 0;
+        mid = mid + Math.imul(ah1, bl8) | 0;
+        hi = hi + Math.imul(ah1, bh8) | 0;
+        lo = lo + Math.imul(al0, bl9) | 0;
+        mid = mid + Math.imul(al0, bh9) | 0;
+        mid = mid + Math.imul(ah0, bl9) | 0;
+        hi = hi + Math.imul(ah0, bh9) | 0;
+        var w9 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w9 >>> 26) | 0;
+        w9 &= 67108863;
+        lo = Math.imul(al9, bl1);
+        mid = Math.imul(al9, bh1);
+        mid = mid + Math.imul(ah9, bl1) | 0;
+        hi = Math.imul(ah9, bh1);
+        lo = lo + Math.imul(al8, bl2) | 0;
+        mid = mid + Math.imul(al8, bh2) | 0;
+        mid = mid + Math.imul(ah8, bl2) | 0;
+        hi = hi + Math.imul(ah8, bh2) | 0;
+        lo = lo + Math.imul(al7, bl3) | 0;
+        mid = mid + Math.imul(al7, bh3) | 0;
+        mid = mid + Math.imul(ah7, bl3) | 0;
+        hi = hi + Math.imul(ah7, bh3) | 0;
+        lo = lo + Math.imul(al6, bl4) | 0;
+        mid = mid + Math.imul(al6, bh4) | 0;
+        mid = mid + Math.imul(ah6, bl4) | 0;
+        hi = hi + Math.imul(ah6, bh4) | 0;
+        lo = lo + Math.imul(al5, bl5) | 0;
+        mid = mid + Math.imul(al5, bh5) | 0;
+        mid = mid + Math.imul(ah5, bl5) | 0;
+        hi = hi + Math.imul(ah5, bh5) | 0;
+        lo = lo + Math.imul(al4, bl6) | 0;
+        mid = mid + Math.imul(al4, bh6) | 0;
+        mid = mid + Math.imul(ah4, bl6) | 0;
+        hi = hi + Math.imul(ah4, bh6) | 0;
+        lo = lo + Math.imul(al3, bl7) | 0;
+        mid = mid + Math.imul(al3, bh7) | 0;
+        mid = mid + Math.imul(ah3, bl7) | 0;
+        hi = hi + Math.imul(ah3, bh7) | 0;
+        lo = lo + Math.imul(al2, bl8) | 0;
+        mid = mid + Math.imul(al2, bh8) | 0;
+        mid = mid + Math.imul(ah2, bl8) | 0;
+        hi = hi + Math.imul(ah2, bh8) | 0;
+        lo = lo + Math.imul(al1, bl9) | 0;
+        mid = mid + Math.imul(al1, bh9) | 0;
+        mid = mid + Math.imul(ah1, bl9) | 0;
+        hi = hi + Math.imul(ah1, bh9) | 0;
+        var w10 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w10 >>> 26) | 0;
+        w10 &= 67108863;
+        lo = Math.imul(al9, bl2);
+        mid = Math.imul(al9, bh2);
+        mid = mid + Math.imul(ah9, bl2) | 0;
+        hi = Math.imul(ah9, bh2);
+        lo = lo + Math.imul(al8, bl3) | 0;
+        mid = mid + Math.imul(al8, bh3) | 0;
+        mid = mid + Math.imul(ah8, bl3) | 0;
+        hi = hi + Math.imul(ah8, bh3) | 0;
+        lo = lo + Math.imul(al7, bl4) | 0;
+        mid = mid + Math.imul(al7, bh4) | 0;
+        mid = mid + Math.imul(ah7, bl4) | 0;
+        hi = hi + Math.imul(ah7, bh4) | 0;
+        lo = lo + Math.imul(al6, bl5) | 0;
+        mid = mid + Math.imul(al6, bh5) | 0;
+        mid = mid + Math.imul(ah6, bl5) | 0;
+        hi = hi + Math.imul(ah6, bh5) | 0;
+        lo = lo + Math.imul(al5, bl6) | 0;
+        mid = mid + Math.imul(al5, bh6) | 0;
+        mid = mid + Math.imul(ah5, bl6) | 0;
+        hi = hi + Math.imul(ah5, bh6) | 0;
+        lo = lo + Math.imul(al4, bl7) | 0;
+        mid = mid + Math.imul(al4, bh7) | 0;
+        mid = mid + Math.imul(ah4, bl7) | 0;
+        hi = hi + Math.imul(ah4, bh7) | 0;
+        lo = lo + Math.imul(al3, bl8) | 0;
+        mid = mid + Math.imul(al3, bh8) | 0;
+        mid = mid + Math.imul(ah3, bl8) | 0;
+        hi = hi + Math.imul(ah3, bh8) | 0;
+        lo = lo + Math.imul(al2, bl9) | 0;
+        mid = mid + Math.imul(al2, bh9) | 0;
+        mid = mid + Math.imul(ah2, bl9) | 0;
+        hi = hi + Math.imul(ah2, bh9) | 0;
+        var w11 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w11 >>> 26) | 0;
+        w11 &= 67108863;
+        lo = Math.imul(al9, bl3);
+        mid = Math.imul(al9, bh3);
+        mid = mid + Math.imul(ah9, bl3) | 0;
+        hi = Math.imul(ah9, bh3);
+        lo = lo + Math.imul(al8, bl4) | 0;
+        mid = mid + Math.imul(al8, bh4) | 0;
+        mid = mid + Math.imul(ah8, bl4) | 0;
+        hi = hi + Math.imul(ah8, bh4) | 0;
+        lo = lo + Math.imul(al7, bl5) | 0;
+        mid = mid + Math.imul(al7, bh5) | 0;
+        mid = mid + Math.imul(ah7, bl5) | 0;
+        hi = hi + Math.imul(ah7, bh5) | 0;
+        lo = lo + Math.imul(al6, bl6) | 0;
+        mid = mid + Math.imul(al6, bh6) | 0;
+        mid = mid + Math.imul(ah6, bl6) | 0;
+        hi = hi + Math.imul(ah6, bh6) | 0;
+        lo = lo + Math.imul(al5, bl7) | 0;
+        mid = mid + Math.imul(al5, bh7) | 0;
+        mid = mid + Math.imul(ah5, bl7) | 0;
+        hi = hi + Math.imul(ah5, bh7) | 0;
+        lo = lo + Math.imul(al4, bl8) | 0;
+        mid = mid + Math.imul(al4, bh8) | 0;
+        mid = mid + Math.imul(ah4, bl8) | 0;
+        hi = hi + Math.imul(ah4, bh8) | 0;
+        lo = lo + Math.imul(al3, bl9) | 0;
+        mid = mid + Math.imul(al3, bh9) | 0;
+        mid = mid + Math.imul(ah3, bl9) | 0;
+        hi = hi + Math.imul(ah3, bh9) | 0;
+        var w12 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w12 >>> 26) | 0;
+        w12 &= 67108863;
+        lo = Math.imul(al9, bl4);
+        mid = Math.imul(al9, bh4);
+        mid = mid + Math.imul(ah9, bl4) | 0;
+        hi = Math.imul(ah9, bh4);
+        lo = lo + Math.imul(al8, bl5) | 0;
+        mid = mid + Math.imul(al8, bh5) | 0;
+        mid = mid + Math.imul(ah8, bl5) | 0;
+        hi = hi + Math.imul(ah8, bh5) | 0;
+        lo = lo + Math.imul(al7, bl6) | 0;
+        mid = mid + Math.imul(al7, bh6) | 0;
+        mid = mid + Math.imul(ah7, bl6) | 0;
+        hi = hi + Math.imul(ah7, bh6) | 0;
+        lo = lo + Math.imul(al6, bl7) | 0;
+        mid = mid + Math.imul(al6, bh7) | 0;
+        mid = mid + Math.imul(ah6, bl7) | 0;
+        hi = hi + Math.imul(ah6, bh7) | 0;
+        lo = lo + Math.imul(al5, bl8) | 0;
+        mid = mid + Math.imul(al5, bh8) | 0;
+        mid = mid + Math.imul(ah5, bl8) | 0;
+        hi = hi + Math.imul(ah5, bh8) | 0;
+        lo = lo + Math.imul(al4, bl9) | 0;
+        mid = mid + Math.imul(al4, bh9) | 0;
+        mid = mid + Math.imul(ah4, bl9) | 0;
+        hi = hi + Math.imul(ah4, bh9) | 0;
+        var w13 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w13 >>> 26) | 0;
+        w13 &= 67108863;
+        lo = Math.imul(al9, bl5);
+        mid = Math.imul(al9, bh5);
+        mid = mid + Math.imul(ah9, bl5) | 0;
+        hi = Math.imul(ah9, bh5);
+        lo = lo + Math.imul(al8, bl6) | 0;
+        mid = mid + Math.imul(al8, bh6) | 0;
+        mid = mid + Math.imul(ah8, bl6) | 0;
+        hi = hi + Math.imul(ah8, bh6) | 0;
+        lo = lo + Math.imul(al7, bl7) | 0;
+        mid = mid + Math.imul(al7, bh7) | 0;
+        mid = mid + Math.imul(ah7, bl7) | 0;
+        hi = hi + Math.imul(ah7, bh7) | 0;
+        lo = lo + Math.imul(al6, bl8) | 0;
+        mid = mid + Math.imul(al6, bh8) | 0;
+        mid = mid + Math.imul(ah6, bl8) | 0;
+        hi = hi + Math.imul(ah6, bh8) | 0;
+        lo = lo + Math.imul(al5, bl9) | 0;
+        mid = mid + Math.imul(al5, bh9) | 0;
+        mid = mid + Math.imul(ah5, bl9) | 0;
+        hi = hi + Math.imul(ah5, bh9) | 0;
+        var w14 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w14 >>> 26) | 0;
+        w14 &= 67108863;
+        lo = Math.imul(al9, bl6);
+        mid = Math.imul(al9, bh6);
+        mid = mid + Math.imul(ah9, bl6) | 0;
+        hi = Math.imul(ah9, bh6);
+        lo = lo + Math.imul(al8, bl7) | 0;
+        mid = mid + Math.imul(al8, bh7) | 0;
+        mid = mid + Math.imul(ah8, bl7) | 0;
+        hi = hi + Math.imul(ah8, bh7) | 0;
+        lo = lo + Math.imul(al7, bl8) | 0;
+        mid = mid + Math.imul(al7, bh8) | 0;
+        mid = mid + Math.imul(ah7, bl8) | 0;
+        hi = hi + Math.imul(ah7, bh8) | 0;
+        lo = lo + Math.imul(al6, bl9) | 0;
+        mid = mid + Math.imul(al6, bh9) | 0;
+        mid = mid + Math.imul(ah6, bl9) | 0;
+        hi = hi + Math.imul(ah6, bh9) | 0;
+        var w15 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w15 >>> 26) | 0;
+        w15 &= 67108863;
+        lo = Math.imul(al9, bl7);
+        mid = Math.imul(al9, bh7);
+        mid = mid + Math.imul(ah9, bl7) | 0;
+        hi = Math.imul(ah9, bh7);
+        lo = lo + Math.imul(al8, bl8) | 0;
+        mid = mid + Math.imul(al8, bh8) | 0;
+        mid = mid + Math.imul(ah8, bl8) | 0;
+        hi = hi + Math.imul(ah8, bh8) | 0;
+        lo = lo + Math.imul(al7, bl9) | 0;
+        mid = mid + Math.imul(al7, bh9) | 0;
+        mid = mid + Math.imul(ah7, bl9) | 0;
+        hi = hi + Math.imul(ah7, bh9) | 0;
+        var w16 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w16 >>> 26) | 0;
+        w16 &= 67108863;
+        lo = Math.imul(al9, bl8);
+        mid = Math.imul(al9, bh8);
+        mid = mid + Math.imul(ah9, bl8) | 0;
+        hi = Math.imul(ah9, bh8);
+        lo = lo + Math.imul(al8, bl9) | 0;
+        mid = mid + Math.imul(al8, bh9) | 0;
+        mid = mid + Math.imul(ah8, bl9) | 0;
+        hi = hi + Math.imul(ah8, bh9) | 0;
+        var w17 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w17 >>> 26) | 0;
+        w17 &= 67108863;
+        lo = Math.imul(al9, bl9);
+        mid = Math.imul(al9, bh9);
+        mid = mid + Math.imul(ah9, bl9) | 0;
+        hi = Math.imul(ah9, bh9);
+        var w18 = (c + lo | 0) + ((mid & 8191) << 13) | 0;
+        c = (hi + (mid >>> 13) | 0) + (w18 >>> 26) | 0;
+        w18 &= 67108863;
+        o[0] = w0;
+        o[1] = w1;
+        o[2] = w2;
+        o[3] = w3;
+        o[4] = w4;
+        o[5] = w5;
+        o[6] = w6;
+        o[7] = w7;
+        o[8] = w8;
+        o[9] = w9;
+        o[10] = w10;
+        o[11] = w11;
+        o[12] = w12;
+        o[13] = w13;
+        o[14] = w14;
+        o[15] = w15;
+        o[16] = w16;
+        o[17] = w17;
+        o[18] = w18;
+        if (c !== 0) {
+          o[19] = c;
+          out.length++;
         }
-        return void 0;
+        return out;
+      };
+      if (!Math.imul) {
+        comb10MulTo = smallMulTo;
       }
-      /* Places */
-      get places() {
-        return _TwitterV2IncludesHelper.places(this.result);
-      }
-      static places(result) {
-        var _a, _b;
-        return (_b = (_a = result.includes) === null || _a === void 0 ? void 0 : _a.places) !== null && _b !== void 0 ? _b : [];
-      }
-      /** Place associated with the given tweet (*`geo.place_id`*) */
-      place(tweet) {
-        return _TwitterV2IncludesHelper.place(this.result, tweet);
-      }
-      /** Place associated with the given tweet (*`geo.place_id`*) */
-      static place(result, tweet) {
-        var _a;
-        const placeId = (_a = tweet.geo) === null || _a === void 0 ? void 0 : _a.place_id;
-        return placeId ? this.places(result).find((p) => p.id === placeId) : void 0;
-      }
-      /* Lists */
-      /** List owner of the given list (*`owner_id`*) */
-      listOwner(list) {
-        return _TwitterV2IncludesHelper.listOwner(this.result, list);
-      }
-      /** List owner of the given list (*`owner_id`*) */
-      static listOwner(result, list) {
-        const creatorId = list.owner_id;
-        return creatorId ? this.users(result).find((p) => p.id === creatorId) : void 0;
-      }
-      /* Spaces */
-      /** Creator of the given space (*`creator_id`*) */
-      spaceCreator(space) {
-        return _TwitterV2IncludesHelper.spaceCreator(this.result, space);
-      }
-      /** Creator of the given space (*`creator_id`*) */
-      static spaceCreator(result, space) {
-        const creatorId = space.creator_id;
-        return creatorId ? this.users(result).find((p) => p.id === creatorId) : void 0;
-      }
-      /** Current hosts of the given space (*`host_ids`*) */
-      spaceHosts(space) {
-        return _TwitterV2IncludesHelper.spaceHosts(this.result, space);
-      }
-      /** Current hosts of the given space (*`host_ids`*) */
-      static spaceHosts(result, space) {
-        var _a;
-        const hostIds = (_a = space.host_ids) !== null && _a !== void 0 ? _a : [];
-        return this.users(result).filter((u) => hostIds.includes(u.id));
-      }
-      /** Current speakers of the given space (*`speaker_ids`*) */
-      spaceSpeakers(space) {
-        return _TwitterV2IncludesHelper.spaceSpeakers(this.result, space);
-      }
-      /** Current speakers of the given space (*`speaker_ids`*) */
-      static spaceSpeakers(result, space) {
-        var _a;
-        const speakerIds = (_a = space.speaker_ids) !== null && _a !== void 0 ? _a : [];
-        return this.users(result).filter((u) => speakerIds.includes(u.id));
-      }
-      /** Current invited users of the given space (*`invited_user_ids`*) */
-      spaceInvitedUsers(space) {
-        return _TwitterV2IncludesHelper.spaceInvitedUsers(this.result, space);
-      }
-      /** Current invited users of the given space (*`invited_user_ids`*) */
-      static spaceInvitedUsers(result, space) {
-        var _a;
-        const invitedUserIds = (_a = space.invited_user_ids) !== null && _a !== void 0 ? _a : [];
-        return this.users(result).filter((u) => invitedUserIds.includes(u.id));
-      }
-    };
-    exports2.TwitterV2IncludesHelper = TwitterV2IncludesHelper;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/v2.paginator.js
-var require_v2_paginator = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/v2.paginator.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TimelineV2Paginator = exports2.TwitterV2Paginator = void 0;
-    var includes_v2_helper_1 = require_includes_v2_helper();
-    var TwitterPaginator_1 = require_TwitterPaginator();
-    var TwitterV2Paginator = class extends TwitterPaginator_1.PreviousableTwitterPaginator {
-      updateIncludes(data) {
-        var _a;
-        if (data.errors) {
-          if (!this._realData.errors) {
-            this._realData.errors = [];
+      function bigMulTo(self, num, out) {
+        out.negative = num.negative ^ self.negative;
+        out.length = self.length + num.length;
+        var carry = 0;
+        var hncarry = 0;
+        for (var k = 0; k < out.length - 1; k++) {
+          var ncarry = hncarry;
+          hncarry = 0;
+          var rword = carry & 67108863;
+          var maxJ = Math.min(k, num.length - 1);
+          for (var j = Math.max(0, k - self.length + 1); j <= maxJ; j++) {
+            var i = k - j;
+            var a = self.words[i] | 0;
+            var b = num.words[j] | 0;
+            var r = a * b;
+            var lo = r & 67108863;
+            ncarry = ncarry + (r / 67108864 | 0) | 0;
+            lo = lo + rword | 0;
+            rword = lo & 67108863;
+            ncarry = ncarry + (lo >>> 26) | 0;
+            hncarry += ncarry >>> 26;
+            ncarry &= 67108863;
           }
-          this._realData.errors = [...this._realData.errors, ...data.errors];
+          out.words[k] = rword;
+          carry = ncarry;
+          ncarry = hncarry;
         }
-        if (!data.includes) {
-          return;
+        if (carry !== 0) {
+          out.words[k] = carry;
+        } else {
+          out.length--;
         }
-        if (!this._realData.includes) {
-          this._realData.includes = {};
+        return out.strip();
+      }
+      function jumboMulTo(self, num, out) {
+        var fftm = new FFTM();
+        return fftm.mulp(self, num, out);
+      }
+      BN.prototype.mulTo = function mulTo(num, out) {
+        var res;
+        var len = this.length + num.length;
+        if (this.length === 10 && num.length === 10) {
+          res = comb10MulTo(this, num, out);
+        } else if (len < 63) {
+          res = smallMulTo(this, num, out);
+        } else if (len < 1024) {
+          res = bigMulTo(this, num, out);
+        } else {
+          res = jumboMulTo(this, num, out);
         }
-        const includesRealData = this._realData.includes;
-        for (const [includeKey, includeArray] of Object.entries(data.includes)) {
-          const currentArray = (_a = includesRealData[includeKey]) !== null && _a !== void 0 ? _a : [];
-          const knownKeys = new Set(currentArray.map((item) => {
-            var _a2;
-            return (_a2 = item.media_key) !== null && _a2 !== void 0 ? _a2 : item.id;
-          }));
-          includesRealData[includeKey] = [
-            ...currentArray,
-            ...includeArray.filter((item) => {
-              var _a2;
-              const key = (_a2 = item.media_key) !== null && _a2 !== void 0 ? _a2 : item.id;
-              if (key !== void 0 && knownKeys.has(key)) {
-                return false;
+        return res;
+      };
+      function FFTM(x, y) {
+        this.x = x;
+        this.y = y;
+      }
+      FFTM.prototype.makeRBT = function makeRBT(N) {
+        var t = new Array(N);
+        var l = BN.prototype._countBits(N) - 1;
+        for (var i = 0; i < N; i++) {
+          t[i] = this.revBin(i, l, N);
+        }
+        return t;
+      };
+      FFTM.prototype.revBin = function revBin(x, l, N) {
+        if (x === 0 || x === N - 1) return x;
+        var rb = 0;
+        for (var i = 0; i < l; i++) {
+          rb |= (x & 1) << l - i - 1;
+          x >>= 1;
+        }
+        return rb;
+      };
+      FFTM.prototype.permute = function permute(rbt, rws, iws, rtws, itws, N) {
+        for (var i = 0; i < N; i++) {
+          rtws[i] = rws[rbt[i]];
+          itws[i] = iws[rbt[i]];
+        }
+      };
+      FFTM.prototype.transform = function transform(rws, iws, rtws, itws, N, rbt) {
+        this.permute(rbt, rws, iws, rtws, itws, N);
+        for (var s = 1; s < N; s <<= 1) {
+          var l = s << 1;
+          var rtwdf = Math.cos(2 * Math.PI / l);
+          var itwdf = Math.sin(2 * Math.PI / l);
+          for (var p = 0; p < N; p += l) {
+            var rtwdf_ = rtwdf;
+            var itwdf_ = itwdf;
+            for (var j = 0; j < s; j++) {
+              var re = rtws[p + j];
+              var ie = itws[p + j];
+              var ro = rtws[p + j + s];
+              var io = itws[p + j + s];
+              var rx = rtwdf_ * ro - itwdf_ * io;
+              io = rtwdf_ * io + itwdf_ * ro;
+              ro = rx;
+              rtws[p + j] = re + ro;
+              itws[p + j] = ie + io;
+              rtws[p + j + s] = re - ro;
+              itws[p + j + s] = ie - io;
+              if (j !== l) {
+                rx = rtwdf * rtwdf_ - itwdf * itwdf_;
+                itwdf_ = rtwdf * itwdf_ + itwdf * rtwdf_;
+                rtwdf_ = rx;
               }
-              knownKeys.add(key);
-              return true;
-            })
-          ];
-        }
-      }
-      getEmptyPage() {
-        return { meta: { result_count: 0 } };
-      }
-      /** Throw if the current paginator is not usable. */
-      assertUsable() {
-        if (this.unusable) {
-          throw new Error("Unable to use this paginator to fetch more data, as it does not contain any metadata. Check .errors property for more details.");
-        }
-      }
-      get meta() {
-        return this._realData.meta;
-      }
-      get includes() {
-        var _a;
-        if (!((_a = this._realData) === null || _a === void 0 ? void 0 : _a.includes)) {
-          return new includes_v2_helper_1.TwitterV2IncludesHelper(this._realData);
-        }
-        if (this._includesInstance) {
-          return this._includesInstance;
-        }
-        return this._includesInstance = new includes_v2_helper_1.TwitterV2IncludesHelper(this._realData);
-      }
-      get errors() {
-        var _a;
-        return (_a = this._realData.errors) !== null && _a !== void 0 ? _a : [];
-      }
-      /** `true` if this paginator only contains error payload and no metadata found to consume data. */
-      get unusable() {
-        return this.errors.length > 0 && !this._realData.meta && !this._realData.data;
-      }
-    };
-    exports2.TwitterV2Paginator = TwitterV2Paginator;
-    var TimelineV2Paginator = class extends TwitterV2Paginator {
-      refreshInstanceFromResult(response, isNextPage) {
-        var _a, _b;
-        const result = response.data;
-        const resultData = (_a = result.data) !== null && _a !== void 0 ? _a : [];
-        this._rateLimit = response.rateLimit;
-        if (!this._realData.data) {
-          this._realData.data = [];
-        }
-        if (isNextPage) {
-          this._realData.meta.result_count += result.meta.result_count;
-          this._realData.meta.next_token = result.meta.next_token;
-          this._realData.data.push(...resultData);
-        } else {
-          this._realData.meta.result_count += result.meta.result_count;
-          this._realData.meta.previous_token = (_b = result.meta.previous_token) !== null && _b !== void 0 ? _b : this._realData.meta.previous_token;
-          this._realData.data.unshift(...resultData);
-        }
-        this.updateIncludes(result);
-      }
-      getNextQueryParams(maxResults) {
-        this.assertUsable();
-        return {
-          ...this.injectQueryParams(maxResults),
-          pagination_token: this._realData.meta.next_token
-        };
-      }
-      getPreviousQueryParams(maxResults) {
-        this.assertUsable();
-        return {
-          ...this.injectQueryParams(maxResults),
-          pagination_token: this._realData.meta.previous_token
-        };
-      }
-      getPageLengthFromRequest(result) {
-        var _a, _b;
-        return (_b = (_a = result.data.data) === null || _a === void 0 ? void 0 : _a.length) !== null && _b !== void 0 ? _b : 0;
-      }
-      isFetchLastOver(result) {
-        var _a;
-        return !((_a = result.data.data) === null || _a === void 0 ? void 0 : _a.length) || !this.canFetchNextPage(result.data);
-      }
-      canFetchNextPage(result) {
-        var _a;
-        return !!((_a = result.meta) === null || _a === void 0 ? void 0 : _a.next_token);
-      }
-    };
-    exports2.TimelineV2Paginator = TimelineV2Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/tweet.paginator.v2.js
-var require_tweet_paginator_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/tweet.paginator.v2.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TweetV2RetweetsOfMePaginator = exports2.TweetV2RetweetsPaginator = exports2.TweetV2ListTweetsPaginator = exports2.TweetV2UserLikedTweetsPaginator = exports2.TweetBookmarksTimelineV2Paginator = exports2.TweetUserMentionTimelineV2Paginator = exports2.TweetUserTimelineV2Paginator = exports2.TweetHomeTimelineV2Paginator = exports2.QuotedTweetsTimelineV2Paginator = exports2.TweetSearchAllV2Paginator = exports2.TweetSearchRecentV2Paginator = void 0;
-    var v2_paginator_1 = require_v2_paginator();
-    var TweetTimelineV2Paginator = class extends v2_paginator_1.TwitterV2Paginator {
-      refreshInstanceFromResult(response, isNextPage) {
-        var _a, _b, _c;
-        const result = response.data;
-        const resultData = (_a = result.data) !== null && _a !== void 0 ? _a : [];
-        this._rateLimit = response.rateLimit;
-        if (!this._realData.data) {
-          this._realData.data = [];
-        }
-        if (isNextPage) {
-          this._realData.meta.oldest_id = (_b = result.meta.oldest_id) !== null && _b !== void 0 ? _b : this._realData.meta.oldest_id;
-          this._realData.meta.result_count += result.meta.result_count;
-          this._realData.meta.next_token = result.meta.next_token;
-          this._realData.data.push(...resultData);
-        } else {
-          this._realData.meta.newest_id = (_c = result.meta.newest_id) !== null && _c !== void 0 ? _c : this._realData.meta.newest_id;
-          this._realData.meta.result_count += result.meta.result_count;
-          this._realData.data.unshift(...resultData);
-        }
-        this.updateIncludes(result);
-      }
-      getNextQueryParams(maxResults) {
-        this.assertUsable();
-        const params = { ...this.injectQueryParams(maxResults) };
-        if (this._realData.meta.next_token) {
-          params.next_token = this._realData.meta.next_token;
-        } else {
-          if (params.start_time) {
-            params.since_id = this.dateStringToSnowflakeId(params.start_time);
-            delete params.start_time;
-          }
-          if (params.end_time) {
-            delete params.end_time;
-          }
-          params.until_id = this._realData.meta.oldest_id;
-        }
-        return params;
-      }
-      getPreviousQueryParams(maxResults) {
-        this.assertUsable();
-        return {
-          ...this.injectQueryParams(maxResults),
-          since_id: this._realData.meta.newest_id
-        };
-      }
-      getPageLengthFromRequest(result) {
-        var _a, _b;
-        return (_b = (_a = result.data.data) === null || _a === void 0 ? void 0 : _a.length) !== null && _b !== void 0 ? _b : 0;
-      }
-      isFetchLastOver(result) {
-        var _a;
-        return !((_a = result.data.data) === null || _a === void 0 ? void 0 : _a.length) || !this.canFetchNextPage(result.data);
-      }
-      canFetchNextPage(result) {
-        return !!result.meta.next_token;
-      }
-      canRequestNextPage() {
-        return this.canFetchNextPage(this._realData) || !!this._realData.meta.oldest_id;
-      }
-      getItemArray() {
-        return this.tweets;
-      }
-      dateStringToSnowflakeId(dateStr) {
-        const TWITTER_START_EPOCH = BigInt("1288834974657");
-        const date = new Date(dateStr);
-        if (isNaN(date.valueOf())) {
-          throw new Error("Unable to convert start_time/end_time to a valid date. A ISO 8601 DateTime is excepted, please check your input.");
-        }
-        const dateTimestamp = BigInt(date.valueOf());
-        return (dateTimestamp - TWITTER_START_EPOCH << BigInt("22")).toString();
-      }
-      /**
-       * Tweets returned by paginator.
-       */
-      get tweets() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-    };
-    var TweetPaginableTimelineV2Paginator = class extends v2_paginator_1.TimelineV2Paginator {
-      refreshInstanceFromResult(response, isNextPage) {
-        var _a, _b;
-        super.refreshInstanceFromResult(response, isNextPage);
-        const result = response.data;
-        if (isNextPage) {
-          this._realData.meta.oldest_id = (_a = result.meta.oldest_id) !== null && _a !== void 0 ? _a : this._realData.meta.oldest_id;
-        } else {
-          this._realData.meta.newest_id = (_b = result.meta.newest_id) !== null && _b !== void 0 ? _b : this._realData.meta.newest_id;
-        }
-      }
-      getItemArray() {
-        return this.tweets;
-      }
-      /**
-       * Tweets returned by paginator.
-       */
-      get tweets() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-    };
-    var TweetSearchRecentV2Paginator = class extends TweetTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "tweets/search/recent";
-      }
-    };
-    exports2.TweetSearchRecentV2Paginator = TweetSearchRecentV2Paginator;
-    var TweetSearchAllV2Paginator = class extends TweetTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "tweets/search/all";
-      }
-    };
-    exports2.TweetSearchAllV2Paginator = TweetSearchAllV2Paginator;
-    var QuotedTweetsTimelineV2Paginator = class extends TweetPaginableTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "tweets/:id/quote_tweets";
-      }
-    };
-    exports2.QuotedTweetsTimelineV2Paginator = QuotedTweetsTimelineV2Paginator;
-    var TweetHomeTimelineV2Paginator = class extends TweetPaginableTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/timelines/reverse_chronological";
-      }
-    };
-    exports2.TweetHomeTimelineV2Paginator = TweetHomeTimelineV2Paginator;
-    var TweetUserTimelineV2Paginator = class extends TweetPaginableTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/tweets";
-      }
-    };
-    exports2.TweetUserTimelineV2Paginator = TweetUserTimelineV2Paginator;
-    var TweetUserMentionTimelineV2Paginator = class extends TweetPaginableTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/mentions";
-      }
-    };
-    exports2.TweetUserMentionTimelineV2Paginator = TweetUserMentionTimelineV2Paginator;
-    var TweetBookmarksTimelineV2Paginator = class extends TweetPaginableTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/bookmarks";
-      }
-    };
-    exports2.TweetBookmarksTimelineV2Paginator = TweetBookmarksTimelineV2Paginator;
-    var TweetListV2Paginator = class extends v2_paginator_1.TimelineV2Paginator {
-      /**
-       * Tweets returned by paginator.
-       */
-      get tweets() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-      getItemArray() {
-        return this.tweets;
-      }
-    };
-    var TweetV2UserLikedTweetsPaginator = class extends TweetListV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/liked_tweets";
-      }
-    };
-    exports2.TweetV2UserLikedTweetsPaginator = TweetV2UserLikedTweetsPaginator;
-    var TweetV2ListTweetsPaginator = class extends TweetListV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/:id/tweets";
-      }
-    };
-    exports2.TweetV2ListTweetsPaginator = TweetV2ListTweetsPaginator;
-    var TweetV2RetweetsPaginator = class extends TweetListV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "tweets/:id/retweets";
-      }
-    };
-    exports2.TweetV2RetweetsPaginator = TweetV2RetweetsPaginator;
-    var TweetV2RetweetsOfMePaginator = class extends TweetListV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/reposts_of_me";
-      }
-    };
-    exports2.TweetV2RetweetsOfMePaginator = TweetV2RetweetsOfMePaginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/user.paginator.v2.js
-var require_user_paginator_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/user.paginator.v2.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.UserSearchV2Paginator = exports2.TweetRetweetersUsersV2Paginator = exports2.TweetLikingUsersV2Paginator = exports2.UserListFollowersV2Paginator = exports2.UserListMembersV2Paginator = exports2.UserFollowingV2Paginator = exports2.UserFollowersV2Paginator = exports2.UserMutingUsersV2Paginator = exports2.UserBlockingUsersV2Paginator = void 0;
-    var v2_paginator_1 = require_v2_paginator();
-    var UserTimelineV2Paginator = class extends v2_paginator_1.TimelineV2Paginator {
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-    };
-    var UserBlockingUsersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/blocking";
-      }
-    };
-    exports2.UserBlockingUsersV2Paginator = UserBlockingUsersV2Paginator;
-    var UserMutingUsersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/muting";
-      }
-    };
-    exports2.UserMutingUsersV2Paginator = UserMutingUsersV2Paginator;
-    var UserFollowersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/followers";
-      }
-    };
-    exports2.UserFollowersV2Paginator = UserFollowersV2Paginator;
-    var UserFollowingV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/following";
-      }
-    };
-    exports2.UserFollowingV2Paginator = UserFollowingV2Paginator;
-    var UserListMembersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/:id/members";
-      }
-    };
-    exports2.UserListMembersV2Paginator = UserListMembersV2Paginator;
-    var UserListFollowersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "lists/:id/followers";
-      }
-    };
-    exports2.UserListFollowersV2Paginator = UserListFollowersV2Paginator;
-    var TweetLikingUsersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "tweets/:id/liking_users";
-      }
-    };
-    exports2.TweetLikingUsersV2Paginator = TweetLikingUsersV2Paginator;
-    var TweetRetweetersUsersV2Paginator = class extends UserTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "tweets/:id/retweeted_by";
-      }
-    };
-    exports2.TweetRetweetersUsersV2Paginator = TweetRetweetersUsersV2Paginator;
-    var UserSearchV2Paginator = class extends v2_paginator_1.TwitterV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/search";
-      }
-      refreshInstanceFromResult(response, isNextPage) {
-        var _a, _b, _c, _d;
-        const result = response.data;
-        const resultData = (_a = result.data) !== null && _a !== void 0 ? _a : [];
-        this._rateLimit = response.rateLimit;
-        if (!this._realData.data) {
-          this._realData.data = [];
-        }
-        if (!this._realData.meta) {
-          this._realData.meta = {};
-        }
-        if (isNextPage) {
-          this._realData.meta.next_token = (_b = result.meta) === null || _b === void 0 ? void 0 : _b.next_token;
-          this._realData.data.push(...resultData);
-        } else {
-          this._realData.meta.previous_token = (_d = (_c = result.meta) === null || _c === void 0 ? void 0 : _c.previous_token) !== null && _d !== void 0 ? _d : this._realData.meta.previous_token;
-          this._realData.data.unshift(...resultData);
-        }
-        this.updateIncludes(result);
-      }
-      getNextQueryParams(maxResults) {
-        var _a;
-        this.assertUsable();
-        return {
-          ...this.injectQueryParams(maxResults),
-          next_token: (_a = this._realData.meta) === null || _a === void 0 ? void 0 : _a.next_token
-        };
-      }
-      getPreviousQueryParams(maxResults) {
-        var _a;
-        this.assertUsable();
-        return {
-          ...this.injectQueryParams(maxResults),
-          next_token: (_a = this._realData.meta) === null || _a === void 0 ? void 0 : _a.previous_token
-        };
-      }
-      getPageLengthFromRequest(result) {
-        var _a, _b;
-        return (_b = (_a = result.data.data) === null || _a === void 0 ? void 0 : _a.length) !== null && _b !== void 0 ? _b : 0;
-      }
-      isFetchLastOver(result) {
-        var _a;
-        return !((_a = result.data.data) === null || _a === void 0 ? void 0 : _a.length) || !this.canFetchNextPage(result.data);
-      }
-      canFetchNextPage(result) {
-        var _a;
-        return !!((_a = result.meta) === null || _a === void 0 ? void 0 : _a.next_token);
-      }
-      getItemArray() {
-        return this.users;
-      }
-      /**
-       * Users returned by paginator.
-       */
-      get users() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-    };
-    exports2.UserSearchV2Paginator = UserSearchV2Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/list.paginator.v2.js
-var require_list_paginator_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/list.paginator.v2.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.UserListFollowedV2Paginator = exports2.UserListMembershipsV2Paginator = exports2.UserOwnedListsV2Paginator = void 0;
-    var v2_paginator_1 = require_v2_paginator();
-    var ListTimelineV2Paginator = class extends v2_paginator_1.TimelineV2Paginator {
-      getItemArray() {
-        return this.lists;
-      }
-      /**
-       * Lists returned by paginator.
-       */
-      get lists() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-    };
-    var UserOwnedListsV2Paginator = class extends ListTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/owned_lists";
-      }
-    };
-    exports2.UserOwnedListsV2Paginator = UserOwnedListsV2Paginator;
-    var UserListMembershipsV2Paginator = class extends ListTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/list_memberships";
-      }
-    };
-    exports2.UserListMembershipsV2Paginator = UserListMembershipsV2Paginator;
-    var UserListFollowedV2Paginator = class extends ListTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "users/:id/followed_lists";
-      }
-    };
-    exports2.UserListFollowedV2Paginator = UserListFollowedV2Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/index.js
-var require_paginators = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/index.js"(exports2) {
-    "use strict";
-    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-        desc = { enumerable: true, get: function() {
-          return m[k];
-        } };
-      }
-      Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    }));
-    var __exportStar = exports2 && exports2.__exportStar || function(m, exports3) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports3, p)) __createBinding(exports3, m, p);
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    __exportStar(require_tweet_paginator_v2(), exports2);
-    __exportStar(require_TwitterPaginator(), exports2);
-    __exportStar(require_dm_paginator_v1(), exports2);
-    __exportStar(require_mutes_paginator_v1(), exports2);
-    __exportStar(require_tweet_paginator_v1(), exports2);
-    __exportStar(require_user_paginator_v1(), exports2);
-    __exportStar(require_user_paginator_v2(), exports2);
-    __exportStar(require_list_paginator_v1(), exports2);
-    __exportStar(require_list_paginator_v2(), exports2);
-    __exportStar(require_friends_paginator_v1(), exports2);
-    __exportStar(require_followers_paginator_v1(), exports2);
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2-labs/client.v2.labs.read.js
-var require_client_v2_labs_read = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2-labs/client.v2.labs.read.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_subclient_1 = __importDefault(require_client_subclient());
-    var globals_1 = require_globals();
-    var TwitterApiv2LabsReadOnly = class extends client_subclient_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V2_LABS_PREFIX;
-      }
-    };
-    exports2.default = TwitterApiv2LabsReadOnly;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/paginators/dm.paginator.v2.js
-var require_dm_paginator_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/paginators/dm.paginator.v2.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.ConversationDMTimelineV2Paginator = exports2.OneToOneDMTimelineV2Paginator = exports2.FullDMTimelineV2Paginator = exports2.DMTimelineV2Paginator = void 0;
-    var v2_paginator_1 = require_v2_paginator();
-    var DMTimelineV2Paginator = class extends v2_paginator_1.TimelineV2Paginator {
-      getItemArray() {
-        return this.events;
-      }
-      /**
-       * Events returned by paginator.
-       */
-      get events() {
-        var _a;
-        return (_a = this._realData.data) !== null && _a !== void 0 ? _a : [];
-      }
-      get meta() {
-        return super.meta;
-      }
-    };
-    exports2.DMTimelineV2Paginator = DMTimelineV2Paginator;
-    var FullDMTimelineV2Paginator = class extends DMTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "dm_events";
-      }
-    };
-    exports2.FullDMTimelineV2Paginator = FullDMTimelineV2Paginator;
-    var OneToOneDMTimelineV2Paginator = class extends DMTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "dm_conversations/with/:participant_id/dm_events";
-      }
-    };
-    exports2.OneToOneDMTimelineV2Paginator = OneToOneDMTimelineV2Paginator;
-    var ConversationDMTimelineV2Paginator = class extends DMTimelineV2Paginator {
-      constructor() {
-        super(...arguments);
-        this._endpoint = "dm_conversations/:dm_conversation_id/dm_events";
-      }
-    };
-    exports2.ConversationDMTimelineV2Paginator = ConversationDMTimelineV2Paginator;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2/client.v2.read.js
-var require_client_v2_read = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2/client.v2.read.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_subclient_1 = __importDefault(require_client_subclient());
-    var globals_1 = require_globals();
-    var paginators_1 = require_paginators();
-    var client_v2_labs_read_1 = __importDefault(require_client_v2_labs_read());
-    var user_paginator_v2_1 = require_user_paginator_v2();
-    var helpers_1 = require_helpers();
-    var dm_paginator_v2_1 = require_dm_paginator_v2();
-    var TwitterApiv2ReadOnly = class extends client_subclient_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V2_PREFIX;
-      }
-      /* Sub-clients */
-      /**
-       * Get a client for v2 labs endpoints.
-       *
-       * @deprecated X retired the Labs endpoints in 2020.
-       */
-      get labs() {
-        if (this._labs)
-          return this._labs;
-        return this._labs = new client_v2_labs_read_1.default(this);
-      }
-      async search(queryOrOptions, options = {}) {
-        const queryParams = typeof queryOrOptions === "string" ? { ...options, query: queryOrOptions } : { ...queryOrOptions };
-        const initialRq = await this.get("tweets/search/recent", queryParams, { fullResponse: true });
-        return new paginators_1.TweetSearchRecentV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * The full-archive search endpoint returns the complete history of public Tweets matching a search query;
-       * since the first Tweet was created March 26, 2006.
-       *
-       * This endpoint is only available to those users who have been approved for the Academic Research product track.
-       * https://developer.x.com/en/docs/twitter-api/tweets/search/api-reference/get-tweets-search-all
-       */
-      async searchAll(query, options = {}) {
-        const queryParams = { ...options, query };
-        const initialRq = await this.get("tweets/search/all", queryParams, { fullResponse: true });
-        return new paginators_1.TweetSearchAllV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      /**
-       * Returns a variety of information about a single Tweet specified by the requested ID.
-       * https://developer.x.com/en/docs/twitter-api/tweets/lookup/api-reference/get-tweets-id
-       *
-       * OAuth2 scope: `users.read`, `tweet.read`
-       */
-      singleTweet(tweetId, options = {}) {
-        return this.get("tweets/:id", options, { params: { id: tweetId } });
-      }
-      /**
-       * Returns a variety of information about tweets specified by list of IDs.
-       * https://developer.x.com/en/docs/twitter-api/tweets/lookup/api-reference/get-tweets
-       *
-       * OAuth2 scope: `users.read`, `tweet.read`
-       */
-      tweets(tweetIds, options = {}) {
-        return this.get("tweets", { ids: tweetIds, ...options });
-      }
-      /**
-       * The recent Tweet counts endpoint returns count of Tweets from the last seven days that match a search query.
-       * OAuth2 Bearer auth only.
-       * https://developer.x.com/en/docs/twitter-api/tweets/counts/api-reference/get-tweets-counts-recent
-       */
-      tweetCountRecent(query, options = {}) {
-        return this.get("tweets/counts/recent", { query, ...options });
-      }
-      /**
-       * This endpoint is only available to those users who have been approved for the Academic Research product track.
-       * The full-archive search endpoint returns the complete history of public Tweets matching a search query;
-       * since the first Tweet was created March 26, 2006.
-       * OAuth2 Bearer auth only.
-       * **This endpoint has pagination, yet it is not supported by bundled paginators. Use `next_token` to fetch next page.**
-       * https://developer.x.com/en/docs/twitter-api/tweets/counts/api-reference/get-tweets-counts-all
-       */
-      tweetCountAll(query, options = {}) {
-        return this.get("tweets/counts/all", { query, ...options });
-      }
-      async tweetRetweetedBy(tweetId, options = {}) {
-        const { asPaginator, ...parameters } = options;
-        const initialRq = await this.get("tweets/:id/retweeted_by", parameters, {
-          fullResponse: true,
-          params: { id: tweetId }
-        });
-        if (!asPaginator) {
-          return initialRq.data;
-        }
-        return new user_paginator_v2_1.TweetRetweetersUsersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: parameters,
-          sharedParams: { id: tweetId }
-        });
-      }
-      async tweetLikedBy(tweetId, options = {}) {
-        const { asPaginator, ...parameters } = options;
-        const initialRq = await this.get("tweets/:id/liking_users", parameters, {
-          fullResponse: true,
-          params: { id: tweetId }
-        });
-        if (!asPaginator) {
-          return initialRq.data;
-        }
-        return new user_paginator_v2_1.TweetLikingUsersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: parameters,
-          sharedParams: { id: tweetId }
-        });
-      }
-      /**
-       * Allows you to retrieve a collection of the most recent Tweets and Retweets posted by you and users you follow, also known as home timeline.
-       * This endpoint returns up to the last 3200 Tweets.
-       * https://developer.x.com/en/docs/twitter-api/tweets/timelines/api-reference/get-users-id-reverse-chronological
-       *
-       * OAuth 2 scopes: `tweet.read` `users.read`
-       */
-      async homeTimeline(options = {}) {
-        const meUser = await this.getCurrentUserV2Object();
-        const initialRq = await this.get("users/:id/timelines/reverse_chronological", options, {
-          fullResponse: true,
-          params: { id: meUser.data.id }
-        });
-        return new paginators_1.TweetHomeTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: options,
-          sharedParams: { id: meUser.data.id }
-        });
-      }
-      /**
-       * Returns Tweets composed by a single user, specified by the requested user ID.
-       * By default, the most recent ten Tweets are returned per request.
-       * Using pagination, the most recent 3,200 Tweets can be retrieved.
-       * https://developer.x.com/en/docs/twitter-api/tweets/timelines/api-reference/get-users-id-tweets
-       */
-      async userTimeline(userId, options = {}) {
-        const initialRq = await this.get("users/:id/tweets", options, {
-          fullResponse: true,
-          params: { id: userId }
-        });
-        return new paginators_1.TweetUserTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: options,
-          sharedParams: { id: userId }
-        });
-      }
-      /**
-       * Returns Tweets mentioning a single user specified by the requested user ID.
-       * By default, the most recent ten Tweets are returned per request.
-       * Using pagination, up to the most recent 800 Tweets can be retrieved.
-       * https://developer.x.com/en/docs/twitter-api/tweets/timelines/api-reference/get-users-id-mentions
-       */
-      async userMentionTimeline(userId, options = {}) {
-        const initialRq = await this.get("users/:id/mentions", options, {
-          fullResponse: true,
-          params: { id: userId }
-        });
-        return new paginators_1.TweetUserMentionTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: options,
-          sharedParams: { id: userId }
-        });
-      }
-      /**
-       * Returns Quote Tweets for a Tweet specified by the requested Tweet ID.
-       * https://developer.x.com/en/docs/twitter-api/tweets/quote-tweets/api-reference/get-tweets-id-quote_tweets
-       *
-       * OAuth2 scopes: `users.read` `tweet.read`
-       */
-      async quotes(tweetId, options = {}) {
-        const initialRq = await this.get("tweets/:id/quote_tweets", options, {
-          fullResponse: true,
-          params: { id: tweetId }
-        });
-        return new paginators_1.QuotedTweetsTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: options,
-          sharedParams: { id: tweetId }
-        });
-      }
-      /**
-       * Returns the Retweets of a Tweet (the Tweets themselves; `.tweetRetweetedBy()` returns their authors).
-       * https://docs.x.com/x-api/posts/get-reposts
-       *
-       * OAuth2 scopes: `tweet.read` `users.read`
-       */
-      async retweets(tweetId, options = {}) {
-        const params = { id: tweetId };
-        const initialRq = await this.get("tweets/:id/retweets", options, { fullResponse: true, params });
-        return new paginators_1.TweetV2RetweetsPaginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns the Retweets of the authenticated user's Tweets.
-       * https://docs.x.com/x-api/users/get-reposts-of-me
-       *
-       * OAuth2 scopes: `tweet.read` `timeline.read`
-       */
-      async retweetsOfMe(options = {}) {
-        const initialRq = await this.get("users/reposts_of_me", options, { fullResponse: true });
-        return new paginators_1.TweetV2RetweetsOfMePaginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options }
-        });
-      }
-      /* Bookmarks */
-      /**
-       * Allows you to get information about a authenticated user’s 800 most recent bookmarked Tweets.
-       * https://developer.x.com/en/docs/twitter-api/tweets/bookmarks/api-reference/get-users-id-bookmarks
-       *
-       * OAuth2 scopes: `users.read` `tweet.read` `bookmark.read`
-       */
-      async bookmarks(options = {}) {
-        const user = await this.getCurrentUserV2Object();
-        const initialRq = await this.get("users/:id/bookmarks", options, {
-          fullResponse: true,
-          params: { id: user.data.id }
-        });
-        return new paginators_1.TweetBookmarksTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: options,
-          sharedParams: { id: user.data.id }
-        });
-      }
-      /* Users */
-      /**
-       * Returns information about an authorized user.
-       * https://developer.x.com/en/docs/twitter-api/users/lookup/api-reference/get-users-me
-       *
-       * OAuth2 scopes: `tweet.read` & `users.read`
-       */
-      me(options = {}) {
-        return this.get("users/me", options);
-      }
-      /**
-       * Returns a variety of information about a single user specified by the requested ID.
-       * https://developer.x.com/en/docs/twitter-api/users/lookup/api-reference/get-users-id
-       */
-      user(userId, options = {}) {
-        return this.get("users/:id", options, { params: { id: userId } });
-      }
-      /**
-       * Returns a variety of information about one or more users specified by the requested IDs.
-       * https://developer.x.com/en/docs/twitter-api/users/lookup/api-reference/get-users
-       */
-      users(userIds, options = {}) {
-        const ids = Array.isArray(userIds) ? userIds.join(",") : userIds;
-        return this.get("users", { ...options, ids });
-      }
-      /**
-       * Returns a variety of information about a single user specified by their username.
-       * https://developer.x.com/en/docs/twitter-api/users/lookup/api-reference/get-users-by-username-username
-       */
-      userByUsername(username, options = {}) {
-        return this.get("users/by/username/:username", options, { params: { username } });
-      }
-      /**
-       * Returns a variety of information about one or more users specified by their usernames.
-       * https://developer.x.com/en/docs/twitter-api/users/lookup/api-reference/get-users-by
-       *
-       * OAuth2 scope: `users.read`, `tweet.read`
-       */
-      usersByUsernames(usernames, options = {}) {
-        usernames = Array.isArray(usernames) ? usernames.join(",") : usernames;
-        return this.get("users/by", { ...options, usernames });
-      }
-      /**
-       * Returns the users that match a search query.
-       * https://docs.x.com/x-api/users/search-users
-       *
-       * OAuth2 scopes: `users.read` `tweet.read`
-       */
-      async searchUsers(query, options = {}) {
-        const queryParams = { ...options, query };
-        const initialRq = await this.get("users/search", queryParams, { fullResponse: true });
-        return new user_paginator_v2_1.UserSearchV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams
-        });
-      }
-      async followers(userId, options = {}) {
-        const { asPaginator, ...parameters } = options;
-        const params = { id: userId };
-        if (!asPaginator) {
-          return this.get("users/:id/followers", parameters, { params });
-        }
-        const initialRq = await this.get("users/:id/followers", parameters, { fullResponse: true, params });
-        return new user_paginator_v2_1.UserFollowersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: parameters,
-          sharedParams: params
-        });
-      }
-      async following(userId, options = {}) {
-        const { asPaginator, ...parameters } = options;
-        const params = { id: userId };
-        if (!asPaginator) {
-          return this.get("users/:id/following", parameters, { params });
-        }
-        const initialRq = await this.get("users/:id/following", parameters, { fullResponse: true, params });
-        return new user_paginator_v2_1.UserFollowingV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: parameters,
-          sharedParams: params
-        });
-      }
-      /**
-       * Allows you to get information about a user’s liked Tweets.
-       * https://developer.x.com/en/docs/twitter-api/tweets/likes/api-reference/get-users-id-liked_tweets
-       */
-      async userLikedTweets(userId, options = {}) {
-        const params = { id: userId };
-        const initialRq = await this.get("users/:id/liked_tweets", options, { fullResponse: true, params });
-        return new paginators_1.TweetV2UserLikedTweetsPaginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns a list of users who are blocked by the authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/users/blocks/api-reference/get-users-blocking
-       */
-      async userBlockingUsers(userId, options = {}) {
-        const params = { id: userId };
-        const initialRq = await this.get("users/:id/blocking", options, { fullResponse: true, params });
-        return new user_paginator_v2_1.UserBlockingUsersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns a list of users who are muted by the authenticating user.
-       * https://developer.x.com/en/docs/twitter-api/users/mutes/api-reference/get-users-muting
-       */
-      async userMutingUsers(userId, options = {}) {
-        const params = { id: userId };
-        const initialRq = await this.get("users/:id/muting", options, { fullResponse: true, params });
-        return new user_paginator_v2_1.UserMutingUsersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /* Lists */
-      /**
-       * Returns the details of a specified List.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-lookup/api-reference/get-lists-id
-       */
-      list(id, options = {}) {
-        return this.get("lists/:id", options, { params: { id } });
-      }
-      /**
-       * Returns all Lists owned by the specified user.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-lookup/api-reference/get-users-id-owned_lists
-       */
-      async listsOwned(userId, options = {}) {
-        const params = { id: userId };
-        const initialRq = await this.get("users/:id/owned_lists", options, { fullResponse: true, params });
-        return new paginators_1.UserOwnedListsV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns all Lists a specified user is a member of.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-members/api-reference/get-users-id-list_memberships
-       */
-      async listMemberships(userId, options = {}) {
-        const params = { id: userId };
-        const initialRq = await this.get("users/:id/list_memberships", options, { fullResponse: true, params });
-        return new paginators_1.UserListMembershipsV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns all Lists a specified user follows.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-follows/api-reference/get-users-id-followed_lists
-       */
-      async listFollowed(userId, options = {}) {
-        const params = { id: userId };
-        const initialRq = await this.get("users/:id/followed_lists", options, { fullResponse: true, params });
-        return new paginators_1.UserListFollowedV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns the Lists pinned by the authenticated user.
-       * https://docs.x.com/x-api/users/get-pinned-lists
-       *
-       * OAuth2 scopes: `tweet.read` `users.read` `list.read`
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       */
-      listsPinned(loggedUserId, options = {}) {
-        return this.get("users/:id/pinned_lists", options, { params: { id: loggedUserId } });
-      }
-      /**
-       * Returns a list of Tweets from the specified List.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-tweets/api-reference/get-lists-id-tweets
-       */
-      async listTweets(listId, options = {}) {
-        const params = { id: listId };
-        const initialRq = await this.get("lists/:id/tweets", options, { fullResponse: true, params });
-        return new paginators_1.TweetV2ListTweetsPaginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns a list of users who are members of the specified List.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-members/api-reference/get-lists-id-members
-       */
-      async listMembers(listId, options = {}) {
-        const params = { id: listId };
-        const initialRq = await this.get("lists/:id/members", options, { fullResponse: true, params });
-        return new user_paginator_v2_1.UserListMembersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns a list of users who are followers of the specified List.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-follows/api-reference/get-lists-id-followers
-       */
-      async listFollowers(listId, options = {}) {
-        const params = { id: listId };
-        const initialRq = await this.get("lists/:id/followers", options, { fullResponse: true, params });
-        return new user_paginator_v2_1.UserListFollowersV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /* Direct messages */
-      /**
-       * Returns a list of Direct Messages for the authenticated user, both sent and received.
-       * Direct Message events are returned in reverse chronological order.
-       * Supports retrieving events from the previous 30 days.
-       *
-       * OAuth 2 scopes: `dm.read`, `tweet.read`, `user.read`
-       *
-       * https://developer.x.com/en/docs/twitter-api/direct-messages/lookup/api-reference/get-dm_events
-       */
-      async listDmEvents(options = {}) {
-        const initialRq = await this.get("dm_events", options, { fullResponse: true });
-        return new dm_paginator_v2_1.FullDMTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options }
-        });
-      }
-      /**
-       * Returns a list of Direct Messages (DM) events within a 1-1 conversation with the user specified in the participant_id path parameter.
-       * Messages are returned in reverse chronological order.
-       *
-       * OAuth 2 scopes: `dm.read`, `tweet.read`, `user.read`
-       *
-       * https://developer.x.com/en/docs/twitter-api/direct-messages/lookup/api-reference/get-dm_conversations-dm_conversation_id-dm_events
-       */
-      async listDmEventsWithParticipant(participantId, options = {}) {
-        const params = { participant_id: participantId };
-        const initialRq = await this.get("dm_conversations/with/:participant_id/dm_events", options, { fullResponse: true, params });
-        return new dm_paginator_v2_1.OneToOneDMTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns a list of Direct Messages within a conversation specified in the dm_conversation_id path parameter.
-       * Messages are returned in reverse chronological order.
-       *
-       * OAuth 2 scopes: `dm.read`, `tweet.read`, `user.read`
-       *
-       * https://developer.x.com/en/docs/twitter-api/direct-messages/lookup/api-reference/get-dm_conversations-dm_conversation_id-dm_events
-       */
-      async listDmEventsOfConversation(dmConversationId, options = {}) {
-        const params = { dm_conversation_id: dmConversationId };
-        const initialRq = await this.get("dm_conversations/:dm_conversation_id/dm_events", options, { fullResponse: true, params });
-        return new dm_paginator_v2_1.ConversationDMTimelineV2Paginator({
-          realData: initialRq.data,
-          rateLimit: initialRq.rateLimit,
-          instance: this,
-          queryParams: { ...options },
-          sharedParams: params
-        });
-      }
-      /**
-       * Returns a single Direct Message event by its ID.
-       *
-       * OAuth 2 scopes: `dm.read`, `tweet.read`, `users.read`
-       *
-       * https://docs.x.com/x-api/direct-messages/get-dm-event-by-id
-       */
-      dmEvent(eventId, options = {}) {
-        return this.get("dm_events/:event_id", options, { params: { event_id: eventId } });
-      }
-      /* Spaces */
-      /**
-       * Get a single space by ID.
-       * https://developer.x.com/en/docs/twitter-api/spaces/lookup/api-reference/get-spaces-id
-       *
-       * OAuth2 scopes: `tweet.read`, `users.read`, `space.read`.
-       */
-      space(spaceId, options = {}) {
-        return this.get("spaces/:id", options, { params: { id: spaceId } });
-      }
-      /**
-       * Get spaces using their IDs.
-       * https://developer.x.com/en/docs/twitter-api/spaces/lookup/api-reference/get-spaces
-       *
-       * OAuth2 scopes: `tweet.read`, `users.read`, `space.read`.
-       */
-      spaces(spaceIds, options = {}) {
-        return this.get("spaces", { ids: spaceIds, ...options });
-      }
-      /**
-       * Get spaces using their creator user ID(s). (no pagination available)
-       * https://developer.x.com/en/docs/twitter-api/spaces/lookup/api-reference/get-spaces-by-creator-ids
-       *
-       * OAuth2 scopes: `tweet.read`, `users.read`, `space.read`.
-       */
-      spacesByCreators(creatorIds, options = {}) {
-        return this.get("spaces/by/creator_ids", { user_ids: creatorIds, ...options });
-      }
-      /**
-       * Search through spaces using multiple params. (no pagination available)
-       * https://developer.x.com/en/docs/twitter-api/spaces/search/api-reference/get-spaces-search
-       */
-      searchSpaces(options) {
-        return this.get("spaces/search", options);
-      }
-      /**
-      * Returns a list of user who purchased a ticket to the requested Space.
-      * You must authenticate the request using the Access Token of the creator of the requested Space.
-      *
-      * **OAuth 2.0 Access Token required**
-      *
-      * https://developer.x.com/en/docs/twitter-api/spaces/lookup/api-reference/get-spaces-id-buyers
-      *
-      * OAuth2 scopes: `tweet.read`, `users.read`, `space.read`.
-      */
-      spaceBuyers(spaceId, options = {}) {
-        return this.get("spaces/:id/buyers", options, { params: { id: spaceId } });
-      }
-      /**
-       * Returns Tweets shared in the requested Spaces.
-       * https://developer.x.com/en/docs/twitter-api/spaces/lookup/api-reference/get-spaces-id-tweets
-       *
-       * OAuth2 scope: `users.read`, `tweet.read`, `space.read`
-       */
-      spaceTweets(spaceId, options = {}) {
-        return this.get("spaces/:id/tweets", options, { params: { id: spaceId } });
-      }
-      searchStream({ autoConnect, ...options } = {}) {
-        return this.getStream("tweets/search/stream", options, { payloadIsError: helpers_1.isTweetStreamV2ErrorPayload, autoConnect });
-      }
-      /**
-       * Return a list of rules currently active on the streaming endpoint, either as a list or individually.
-       * https://developer.x.com/en/docs/twitter-api/tweets/filtered-stream/api-reference/get-tweets-search-stream-rules
-       */
-      streamRules(options = {}) {
-        return this.get("tweets/search/stream/rules", options);
-      }
-      updateStreamRules(options, query = {}) {
-        return this.post("tweets/search/stream/rules", options, { query });
-      }
-      /**
-       * Returns the number of stream rules of your client app and project, and their caps.
-       * OAuth2 Bearer auth only.
-       * https://docs.x.com/x-api/stream/get-stream-rule-counts
-       */
-      streamRuleCounts(options = {}) {
-        return this.get("tweets/search/stream/rules/counts", options);
-      }
-      sampleStream({ autoConnect, ...options } = {}) {
-        return this.getStream("tweets/sample/stream", options, { payloadIsError: helpers_1.isTweetStreamV2ErrorPayload, autoConnect });
-      }
-      sample10Stream({ autoConnect, ...options } = {}) {
-        return this.getStream("tweets/sample10/stream", options, { payloadIsError: helpers_1.isTweetStreamV2ErrorPayload, autoConnect });
-      }
-      /**
-       * Returns the active (by default) and past streaming connections of your app, with their disconnect reasons.
-       * OAuth2 Bearer auth only.
-       * **This endpoint has pagination, yet it is not supported by bundled paginators. Use `next_token` to fetch next page.**
-       * https://docs.x.com/x-api/connections/get-connection-history
-       */
-      streamConnections(options = {}) {
-        return this.get("connections", options);
-      }
-      /**
-       * Terminates all the active streaming connections of your app, for example to fix a `TooManyConnections` error.
-       * OAuth2 Bearer auth only.
-       * https://docs.x.com/x-api/connections/terminate-all-connections
-       */
-      terminateAllStreamConnections() {
-        return this.delete("connections/all");
-      }
-      /**
-       * Terminates the active streaming connections of your app to a stream endpoint, like `filtered_stream`.
-       * OAuth2 Bearer auth only.
-       * https://docs.x.com/x-api/connections/terminate-connections-by-endpoint
-       */
-      terminateStreamConnections(endpoint) {
-        return this.delete("connections/:endpoint_id", void 0, { params: { endpoint_id: endpoint } });
-      }
-      /* Batch compliance */
-      /**
-       * Returns a list of recent compliance jobs.
-       * https://developer.x.com/en/docs/twitter-api/compliance/batch-compliance/api-reference/get-compliance-jobs
-       */
-      complianceJobs(options) {
-        return this.get("compliance/jobs", options);
-      }
-      /**
-       * Get a single compliance job with the specified ID.
-       * https://developer.x.com/en/docs/twitter-api/compliance/batch-compliance/api-reference/get-compliance-jobs-id
-       */
-      complianceJob(jobId) {
-        return this.get("compliance/jobs/:id", void 0, { params: { id: jobId } });
-      }
-      /**
-       * Creates a new compliance job for Tweet IDs or user IDs, send your file, await result and parse it into an array.
-       * You can run one batch job at a time. Returns the created job, but **not the job result!**.
-       *
-       * You can obtain the result (**after job is completed**) with `.complianceJobResult`.
-       * https://developer.x.com/en/docs/twitter-api/compliance/batch-compliance/api-reference/post-compliance-jobs
-       */
-      async sendComplianceJob(jobParams) {
-        const job = await this.post("compliance/jobs", { type: jobParams.type, name: jobParams.name });
-        const rawIdsBody = jobParams.ids instanceof Buffer ? jobParams.ids : Buffer.from(jobParams.ids.join("\n"));
-        await this.put(job.data.upload_url, rawIdsBody, {
-          forceBodyMode: "raw",
-          enableAuth: false,
-          headers: { "Content-Type": "text/plain" },
-          prefix: ""
-        });
-        return job;
-      }
-      /**
-       * Get the result of a running or completed job, obtained through `.complianceJob`, `.complianceJobs` or `.sendComplianceJob`.
-       * If job is still running (`in_progress`), it will await until job is completed. **This could be quite long!**
-       * https://developer.x.com/en/docs/twitter-api/compliance/batch-compliance/api-reference/post-compliance-jobs
-       */
-      async complianceJobResult(job) {
-        let runningJob = job;
-        while (runningJob.status !== "complete") {
-          if (runningJob.status === "expired" || runningJob.status === "failed") {
-            throw new Error("Job failed to be completed.");
-          }
-          await new Promise((resolve) => setTimeout(resolve, 3500));
-          runningJob = (await this.complianceJob(job.id)).data;
-        }
-        const result = await this.get(job.download_url, void 0, {
-          enableAuth: false,
-          prefix: ""
-        });
-        return result.trim().split("\n").filter((line) => line).map((line) => JSON.parse(line));
-      }
-      /* Usage */
-      /**
-       * Allows you to retrieve your project usage.
-       *
-       * https://developer.x.com/en/docs/x-api/usage/tweets/introduction
-       */
-      async usage(options = {}) {
-        return this.get("usage/tweets", options);
-      }
-      /**
-       * Returns the pay-per-use credit balance of your developer account, in USD.
-       * OAuth2 Bearer or OAuth2 user auth only.
-       * https://docs.x.com/x-api/usage/get-usage-credits
-       */
-      usageCredits() {
-        return this.get("usage/credits");
-      }
-      /* Trends */
-      /**
-       * Returns the trends of a location, given its Yahoo! WOEID (`1` for worldwide).
-       * OAuth2 Bearer or OAuth2 user auth only.
-       * https://docs.x.com/x-api/trends/get-trends-by-woeid
-       */
-      trendsByWoeid(woeid, options = {}) {
-        return this.get("trends/by/woeid/:woeid", options, { params: { woeid } });
-      }
-      /**
-       * Returns the trends personalized for the authenticated user.
-       * https://docs.x.com/x-api/trends/get-personalized-trends
-       *
-       * OAuth2 scopes: `tweet.read` `users.read`
-       */
-      personalizedTrends(options = {}) {
-        return this.get("users/personalized_trends", options);
-      }
-      /**
-       * Returns a variety of information about a single Community specified by ID.
-       * https://docs.x.com/x-api/communities/communities-lookup-by-community-id
-       */
-      community(communityId, options = {}) {
-        return this.get("communities/:id", options, { params: { id: communityId } });
-      }
-      /**
-       * Search for Communities based on keywords.
-       * https://docs.x.com/x-api/communities/search-communities
-       */
-      searchCommunities(query, options = {}) {
-        return this.get("communities/search", { query, ...options });
-      }
-    };
-    exports2.default = TwitterApiv2ReadOnly;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2-labs/client.v2.labs.write.js
-var require_client_v2_labs_write = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2-labs/client.v2.labs.write.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var globals_1 = require_globals();
-    var client_v2_labs_read_1 = __importDefault(require_client_v2_labs_read());
-    var TwitterApiv2LabsReadWrite = class extends client_v2_labs_read_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V2_LABS_PREFIX;
-      }
-      /**
-       * Get a client with only read rights.
-       */
-      get readOnly() {
-        return this;
-      }
-    };
-    exports2.default = TwitterApiv2LabsReadWrite;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2/client.v2.write.js
-var require_client_v2_write = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2/client.v2.write.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var globals_1 = require_globals();
-    var client_v2_read_1 = __importDefault(require_client_v2_read());
-    var client_v2_labs_write_1 = __importDefault(require_client_v2_labs_write());
-    var media_helpers_v1_1 = require_media_helpers_v1();
-    var TwitterApiv2ReadWrite = class extends client_v2_read_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V2_PREFIX;
-      }
-      /* Sub-clients */
-      /**
-       * Get a client with only read rights.
-       */
-      get readOnly() {
-        return this;
-      }
-      /**
-       * Get a client for v2 labs endpoints.
-       *
-       * @deprecated X retired the Labs endpoints in 2020.
-       */
-      get labs() {
-        if (this._labs)
-          return this._labs;
-        return this._labs = new client_v2_labs_write_1.default(this);
-      }
-      /* Tweets */
-      /**
-       * Hides or unhides a reply to a Tweet.
-       * https://developer.x.com/en/docs/twitter-api/tweets/hide-replies/api-reference/put-tweets-id-hidden
-       */
-      hideReply(tweetId, makeHidden) {
-        return this.put("tweets/:id/hidden", { hidden: makeHidden }, { params: { id: tweetId } });
-      }
-      /**
-       * Causes the user ID identified in the path parameter to Like the target Tweet.
-       * https://developer.x.com/en/docs/twitter-api/tweets/likes/api-reference/post-users-user_id-likes
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       *
-       * **Note**: Since April 20, 2026, X only allows this on Enterprise plans.
-       */
-      like(loggedUserId, targetTweetId) {
-        return this.post("users/:id/likes", { tweet_id: targetTweetId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Allows a user or authenticated user ID to unlike a Tweet.
-       * The request succeeds with no action when the user sends a request to a user they're not liking the Tweet or have already unliked the Tweet.
-       * https://developer.x.com/en/docs/twitter-api/tweets/likes/api-reference/delete-users-id-likes-tweet_id
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       *
-       * **Note**: Since April 20, 2026, X only allows this on Enterprise plans.
-       */
-      unlike(loggedUserId, targetTweetId) {
-        return this.delete("users/:id/likes/:tweet_id", void 0, {
-          params: { id: loggedUserId, tweet_id: targetTweetId }
-        });
-      }
-      /**
-       * Causes the user ID identified in the path parameter to Retweet the target Tweet.
-       * https://developer.x.com/en/docs/twitter-api/tweets/retweets/api-reference/post-users-id-retweets
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       */
-      retweet(loggedUserId, targetTweetId) {
-        return this.post("users/:id/retweets", { tweet_id: targetTweetId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Allows a user or authenticated user ID to remove the Retweet of a Tweet.
-       * The request succeeds with no action when the user sends a request to a user they're not Retweeting the Tweet or have already removed the Retweet of.
-       * https://developer.x.com/en/docs/twitter-api/tweets/retweets/api-reference/delete-users-id-retweets-tweet_id
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       */
-      unretweet(loggedUserId, targetTweetId) {
-        return this.delete("users/:id/retweets/:tweet_id", void 0, {
-          params: { id: loggedUserId, tweet_id: targetTweetId }
-        });
-      }
-      tweet(status, payload = {}) {
-        if (typeof status === "object") {
-          payload = status;
-        } else {
-          payload = { text: status, ...payload };
-        }
-        return this.post("tweets", payload);
-      }
-      /**
-       * Uploads media to Twitter using chunked upload.
-       * https://docs.x.com/x-api/media/media-upload
-       *
-       * @param media The media to upload: a file path, a file handle or descriptor, or a buffer.
-       * Files are read chunk by chunk, so they're never fully loaded in memory. File handles and descriptors are left open.
-       * @param options Upload options including media type and category, and additional owners.
-       * `options.onProgress` is called after each uploaded chunk, with the bytes uploaded so far and the total size.
-       * @param chunkSize Size of each chunk in bytes (default: 1MB)
-       * @returns The media ID of the uploaded media
-       */
-      async uploadMedia(media, options, chunkSize = 1024 * 1024) {
-        var _a;
-        let media_category = options.media_category;
-        if (!options.media_category) {
-          if (options.media_type.includes("gif")) {
-            media_category = "tweet_gif";
-          } else if (options.media_type.includes("image")) {
-            media_category = "tweet_image";
-          } else if (options.media_type.includes("video")) {
-            media_category = "tweet_video";
-          }
-        }
-        const fileHandle = await (0, media_helpers_v1_1.getFileHandle)(media);
-        try {
-          const totalBytes = await (0, media_helpers_v1_1.getFileSizeFromFileHandle)(fileHandle);
-          const initArguments = {
-            additional_owners: options.additional_owners,
-            media_type: options.media_type,
-            total_bytes: totalBytes,
-            media_category
-          };
-          const initResponse = await this.post("media/upload/initialize", initArguments);
-          const mediaId = initResponse.data.id;
-          const fileBuffer = fileHandle instanceof Buffer ? void 0 : Buffer.alloc(chunkSize);
-          let offset = 0;
-          for (let segmentIndex = 0; ; segmentIndex++) {
-            const [chunk, bytesRead] = await (0, media_helpers_v1_1.readNextPartOf)(fileHandle, chunkSize, offset, fileBuffer);
-            if (!bytesRead) {
-              break;
-            }
-            offset += bytesRead;
-            const appendArguments = {
-              segment_index: segmentIndex,
-              media: chunk.subarray(0, bytesRead)
-            };
-            await this.post(`media/upload/${mediaId}/append`, appendArguments, { forceBodyMode: "form-data" });
-            (_a = options.onProgress) === null || _a === void 0 ? void 0 : _a.call(options, offset, totalBytes);
-          }
-          const finalizeResponse = await this.post(`media/upload/${mediaId}/finalize`);
-          if (finalizeResponse.data.processing_info) {
-            await this.waitForMediaProcessing(mediaId);
-          }
-          return mediaId;
-        } finally {
-          if (typeof media === "string") {
-            await fileHandle.close();
-          }
-        }
-      }
-      async waitForMediaProcessing(mediaId) {
-        var _a;
-        const response = await this.get("media/upload", {
-          command: "STATUS",
-          media_id: mediaId
-        });
-        const info = response.data.processing_info;
-        if (!info)
-          return;
-        switch (info.state) {
-          case "succeeded":
-            return;
-          case "failed":
-            throw new Error(`Media processing failed: ${(_a = info.error) === null || _a === void 0 ? void 0 : _a.message}`);
-          case "pending":
-          case "in_progress": {
-            const waitTime = info === null || info === void 0 ? void 0 : info.check_after_secs;
-            if (waitTime && waitTime > 0) {
-              await new Promise((resolve) => setTimeout(resolve, waitTime * 1e3));
-              await this.waitForMediaProcessing(mediaId);
             }
           }
         }
-      }
-      /**
-       * Creates the metadata for media to be uploaded.
-       * This feature is currently only supported for images and GIFs.
-       * https://docs.x.com/x-api/media/metadata-create
-       */
-      createMediaMetadata(mediaId, metadata) {
-        return this.post("media/metadata", { id: mediaId, metadata });
-      }
-      /**
-       * Reply to a Tweet on behalf of an authenticated user.
-       * https://developer.x.com/en/docs/twitter-api/tweets/manage-tweets/api-reference/post-tweets
-       */
-      reply(status, toTweetId, payload = {}) {
-        var _a;
-        const reply = { in_reply_to_tweet_id: toTweetId, ...(_a = payload.reply) !== null && _a !== void 0 ? _a : {} };
-        return this.post("tweets", { text: status, ...payload, reply });
-      }
-      /**
-       * Quote an existing Tweet on behalf of an authenticated user.
-       * https://developer.x.com/en/docs/twitter-api/tweets/manage-tweets/api-reference/post-tweets
-       *
-       * **Note**: Since April 20, 2026, X only allows this on Enterprise plans.
-       */
-      quote(status, quotedTweetId, payload = {}) {
-        return this.tweet(status, { ...payload, quote_tweet_id: quotedTweetId });
-      }
-      /**
-       * Post a series of tweets.
-       * https://developer.x.com/en/docs/twitter-api/tweets/manage-tweets/api-reference/post-tweets
-       */
-      async tweetThread(tweets) {
-        var _a, _b;
-        const postedTweets = [];
-        for (const tweet of tweets) {
-          const lastTweet = postedTweets.length ? postedTweets[postedTweets.length - 1] : null;
-          const queryParams = { ...typeof tweet === "string" ? { text: tweet } : tweet };
-          const inReplyToId = lastTweet ? lastTweet.data.id : (_a = queryParams.reply) === null || _a === void 0 ? void 0 : _a.in_reply_to_tweet_id;
-          const status = (_b = queryParams.text) !== null && _b !== void 0 ? _b : "";
-          if (inReplyToId) {
-            postedTweets.push(await this.reply(status, inReplyToId, queryParams));
+      };
+      FFTM.prototype.guessLen13b = function guessLen13b(n, m) {
+        var N = Math.max(m, n) | 1;
+        var odd = N & 1;
+        var i = 0;
+        for (N = N / 2 | 0; N; N = N >>> 1) {
+          i++;
+        }
+        return 1 << i + 1 + odd;
+      };
+      FFTM.prototype.conjugate = function conjugate(rws, iws, N) {
+        if (N <= 1) return;
+        for (var i = 0; i < N / 2; i++) {
+          var t = rws[i];
+          rws[i] = rws[N - i - 1];
+          rws[N - i - 1] = t;
+          t = iws[i];
+          iws[i] = -iws[N - i - 1];
+          iws[N - i - 1] = -t;
+        }
+      };
+      FFTM.prototype.normalize13b = function normalize13b(ws, N) {
+        var carry = 0;
+        for (var i = 0; i < N / 2; i++) {
+          var w = Math.round(ws[2 * i + 1] / N) * 8192 + Math.round(ws[2 * i] / N) + carry;
+          ws[i] = w & 67108863;
+          if (w < 67108864) {
+            carry = 0;
           } else {
-            postedTweets.push(await this.tweet(status, queryParams));
+            carry = w / 67108864 | 0;
           }
         }
-        return postedTweets;
-      }
-      /**
-       * Allows a user or authenticated user ID to delete a Tweet
-       * https://developer.x.com/en/docs/twitter-api/tweets/manage-tweets/api-reference/delete-tweets-id
-       */
-      deleteTweet(tweetId) {
-        return this.delete("tweets/:id", void 0, {
-          params: {
-            id: tweetId
+        return ws;
+      };
+      FFTM.prototype.convert13b = function convert13b(ws, len, rws, N) {
+        var carry = 0;
+        for (var i = 0; i < len; i++) {
+          carry = carry + (ws[i] | 0);
+          rws[2 * i] = carry & 8191;
+          carry = carry >>> 13;
+          rws[2 * i + 1] = carry & 8191;
+          carry = carry >>> 13;
+        }
+        for (i = 2 * len; i < N; ++i) {
+          rws[i] = 0;
+        }
+        assert(carry === 0);
+        assert((carry & ~8191) === 0);
+      };
+      FFTM.prototype.stub = function stub(N) {
+        var ph = new Array(N);
+        for (var i = 0; i < N; i++) {
+          ph[i] = 0;
+        }
+        return ph;
+      };
+      FFTM.prototype.mulp = function mulp(x, y, out) {
+        var N = 2 * this.guessLen13b(x.length, y.length);
+        var rbt = this.makeRBT(N);
+        var _ = this.stub(N);
+        var rws = new Array(N);
+        var rwst = new Array(N);
+        var iwst = new Array(N);
+        var nrws = new Array(N);
+        var nrwst = new Array(N);
+        var niwst = new Array(N);
+        var rmws = out.words;
+        rmws.length = N;
+        this.convert13b(x.words, x.length, rws, N);
+        this.convert13b(y.words, y.length, nrws, N);
+        this.transform(rws, _, rwst, iwst, N, rbt);
+        this.transform(nrws, _, nrwst, niwst, N, rbt);
+        for (var i = 0; i < N; i++) {
+          var rx = rwst[i] * nrwst[i] - iwst[i] * niwst[i];
+          iwst[i] = rwst[i] * niwst[i] + iwst[i] * nrwst[i];
+          rwst[i] = rx;
+        }
+        this.conjugate(rwst, iwst, N);
+        this.transform(rwst, iwst, rmws, _, N, rbt);
+        this.conjugate(rmws, _, N);
+        this.normalize13b(rmws, N);
+        out.negative = x.negative ^ y.negative;
+        out.length = x.length + y.length;
+        return out.strip();
+      };
+      BN.prototype.mul = function mul(num) {
+        var out = new BN(null);
+        out.words = new Array(this.length + num.length);
+        return this.mulTo(num, out);
+      };
+      BN.prototype.mulf = function mulf(num) {
+        var out = new BN(null);
+        out.words = new Array(this.length + num.length);
+        return jumboMulTo(this, num, out);
+      };
+      BN.prototype.imul = function imul(num) {
+        return this.clone().mulTo(num, this);
+      };
+      BN.prototype.imuln = function imuln(num) {
+        assert(typeof num === "number");
+        assert(num < 67108864);
+        var carry = 0;
+        for (var i = 0; i < this.length; i++) {
+          var w = (this.words[i] | 0) * num;
+          var lo = (w & 67108863) + (carry & 67108863);
+          carry >>= 26;
+          carry += w / 67108864 | 0;
+          carry += lo >>> 26;
+          this.words[i] = lo & 67108863;
+        }
+        if (carry !== 0) {
+          this.words[i] = carry;
+          this.length++;
+        }
+        if (num === 0) {
+          this.length = 1;
+          this._normSign();
+        }
+        return this;
+      };
+      BN.prototype.muln = function muln(num) {
+        return this.clone().imuln(num);
+      };
+      BN.prototype.sqr = function sqr() {
+        return this.mul(this);
+      };
+      BN.prototype.isqr = function isqr() {
+        return this.imul(this.clone());
+      };
+      BN.prototype.pow = function pow(num) {
+        var w = toBitArray(num);
+        if (w.length === 0) return new BN(1);
+        var res = this;
+        for (var i = 0; i < w.length; i++, res = res.sqr()) {
+          if (w[i] !== 0) break;
+        }
+        if (++i < w.length) {
+          for (var q = res.sqr(); i < w.length; i++, q = q.sqr()) {
+            if (w[i] === 0) continue;
+            res = res.mul(q);
           }
-        });
-      }
-      /* Bookmarks */
-      /**
-       * Causes the user ID of an authenticated user identified in the path parameter to Bookmark the target Tweet provided in the request body.
-       * https://developer.x.com/en/docs/twitter-api/tweets/bookmarks/api-reference/post-users-id-bookmarks
-       *
-       * OAuth2 scopes: `users.read` `tweet.read` `bookmark.write`
-       */
-      async bookmark(tweetId) {
-        const user = await this.getCurrentUserV2Object();
-        return this.post("users/:id/bookmarks", { tweet_id: tweetId }, { params: { id: user.data.id } });
-      }
-      /**
-       * Allows a user or authenticated user ID to remove a Bookmark of a Tweet.
-       * https://developer.x.com/en/docs/twitter-api/tweets/bookmarks/api-reference/delete-users-id-bookmarks-tweet_id
-       *
-       * OAuth2 scopes: `users.read` `tweet.read` `bookmark.write`
-       */
-      async deleteBookmark(tweetId) {
-        const user = await this.getCurrentUserV2Object();
-        return this.delete("users/:id/bookmarks/:tweet_id", void 0, { params: { id: user.data.id, tweet_id: tweetId } });
-      }
-      /* Users */
-      /**
-       * Allows a user ID to follow another user.
-       * If the target user does not have public Tweets, this endpoint will send a follow request.
-       * https://developer.x.com/en/docs/twitter-api/users/follows/api-reference/post-users-source_user_id-following
-       *
-       * OAuth2 scope: `follows.write`
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       *
-       * **Note**: Since April 20, 2026, X only allows this on Enterprise plans.
-       */
-      follow(loggedUserId, targetUserId) {
-        return this.post("users/:id/following", { target_user_id: targetUserId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Allows a user ID to unfollow another user.
-       * https://developer.x.com/en/docs/twitter-api/users/follows/api-reference/delete-users-source_id-following
-       *
-       * OAuth2 scope: `follows.write`
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       *
-       * **Note**: Since April 20, 2026, X only allows this on Enterprise plans.
-       */
-      unfollow(loggedUserId, targetUserId) {
-        return this.delete("users/:source_user_id/following/:target_user_id", void 0, {
-          params: { source_user_id: loggedUserId, target_user_id: targetUserId }
-        });
-      }
-      /**
-       * Causes the user (in the path) to block the target user.
-       * The user (in the path) must match the user context authorizing the request.
-       * https://developer.x.com/en/docs/twitter-api/users/blocks/api-reference/post-users-user_id-blocking
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       *
-       * **Note**: X only allows this on Enterprise plans.
-       */
-      block(loggedUserId, targetUserId) {
-        return this.post("users/:id/blocking", { target_user_id: targetUserId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Allows a user or authenticated user ID to unblock another user.
-       * https://developer.x.com/en/docs/twitter-api/users/blocks/api-reference/delete-users-user_id-blocking
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       *
-       * **Note**: X only allows this on Enterprise plans.
-       */
-      unblock(loggedUserId, targetUserId) {
-        return this.delete("users/:source_user_id/blocking/:target_user_id", void 0, {
-          params: { source_user_id: loggedUserId, target_user_id: targetUserId }
-        });
-      }
-      /**
-       * Allows an authenticated user ID to mute the target user.
-       * https://developer.x.com/en/docs/twitter-api/users/mutes/api-reference/post-users-user_id-muting
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       */
-      mute(loggedUserId, targetUserId) {
-        return this.post("users/:id/muting", { target_user_id: targetUserId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Allows an authenticated user ID to unmute the target user.
-       * The request succeeds with no action when the user sends a request to a user they're not muting or have already unmuted.
-       * https://developer.x.com/en/docs/twitter-api/users/mutes/api-reference/delete-users-user_id-muting
-       *
-       * **Note**: You must specify the currently logged user ID; you can get it with `client.currentUserV2()`.
-       */
-      unmute(loggedUserId, targetUserId) {
-        return this.delete("users/:source_user_id/muting/:target_user_id", void 0, {
-          params: { source_user_id: loggedUserId, target_user_id: targetUserId }
-        });
-      }
-      /* Lists */
-      /**
-       * Creates a new list for the authenticated user.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/post-lists
-       */
-      createList(options) {
-        return this.post("lists", options);
-      }
-      /**
-       * Updates the specified list. The authenticated user must own the list to be able to update it.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/put-lists-id
-       */
-      updateList(listId, options = {}) {
-        return this.put("lists/:id", options, { params: { id: listId } });
-      }
-      /**
-       * Deletes the specified list. The authenticated user must own the list to be able to destroy it.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/delete-lists-id
-       */
-      removeList(listId) {
-        return this.delete("lists/:id", void 0, { params: { id: listId } });
-      }
-      /**
-       * Adds a member to a list.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-members/api-reference/post-lists-id-members
-       */
-      addListMember(listId, userId) {
-        return this.post("lists/:id/members", { user_id: userId }, { params: { id: listId } });
-      }
-      /**
-       * Remember a member to a list.
-       * https://developer.x.com/en/docs/twitter-api/lists/list-members/api-reference/delete-lists-id-members-user_id
-       */
-      removeListMember(listId, userId) {
-        return this.delete("lists/:id/members/:user_id", void 0, { params: { id: listId, user_id: userId } });
-      }
-      /**
-       * Subscribes the authenticated user to the specified list.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/post-users-id-followed-lists
-       */
-      subscribeToList(loggedUserId, listId) {
-        return this.post("users/:id/followed_lists", { list_id: listId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Unsubscribes the authenticated user to the specified list.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/delete-users-id-followed-lists-list_id
-       */
-      unsubscribeOfList(loggedUserId, listId) {
-        return this.delete("users/:id/followed_lists/:list_id", void 0, { params: { id: loggedUserId, list_id: listId } });
-      }
-      /**
-       * Enables the authenticated user to pin a List.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/post-users-id-pinned-lists
-       */
-      pinList(loggedUserId, listId) {
-        return this.post("users/:id/pinned_lists", { list_id: listId }, { params: { id: loggedUserId } });
-      }
-      /**
-       * Enables the authenticated user to unpin a List.
-       * https://developer.x.com/en/docs/twitter-api/lists/manage-lists/api-reference/delete-users-id-pinned-lists-list_id
-       */
-      unpinList(loggedUserId, listId) {
-        return this.delete("users/:id/pinned_lists/:list_id", void 0, { params: { id: loggedUserId, list_id: listId } });
-      }
-      /* Direct messages */
-      /**
-       * Creates a Direct Message on behalf of an authenticated user, and adds it to the specified conversation.
-       * https://developer.x.com/en/docs/twitter-api/direct-messages/manage/api-reference/post-dm_conversations-dm_conversation_id-messages
-       */
-      sendDmInConversation(conversationId, message) {
-        return this.post("dm_conversations/:dm_conversation_id/messages", message, { params: { dm_conversation_id: conversationId } });
-      }
-      /**
-       * Creates a one-to-one Direct Message and adds it to the one-to-one conversation.
-       * This method either creates a new one-to-one conversation or retrieves the current conversation and adds the Direct Message to it.
-       * https://developer.x.com/en/docs/twitter-api/direct-messages/manage/api-reference/post-dm_conversations-with-participant_id-messages
-       */
-      sendDmToParticipant(participantId, message) {
-        return this.post("dm_conversations/with/:participant_id/messages", message, { params: { participant_id: participantId } });
-      }
-      /**
-       * Creates a new group conversation and adds a Direct Message to it on behalf of an authenticated user.
-       * https://developer.x.com/en/docs/twitter-api/direct-messages/manage/api-reference/post-dm_conversations
-       */
-      createDmConversation(options) {
-        return this.post("dm_conversations", options);
-      }
-      /**
-       * Deletes a Direct Message event owned by the authenticated user.
-       * https://docs.x.com/x-api/direct-messages/delete-dm-event
-       *
-       * OAuth2 scopes: `dm.write` `dm.read`
-       */
-      deleteDmEvent(eventId) {
-        return this.delete("dm_events/:event_id", void 0, { params: { event_id: eventId } });
-      }
-      /**
-       * Stops the target user from sending Direct Messages to the authenticated user.
-       * https://docs.x.com/x-api/users/block-dms
-       *
-       * OAuth2 scopes: `dm.write` `users.read` `tweet.read`
-       */
-      blockDms(targetUserId) {
-        return this.post("users/:id/dm/block", void 0, { params: { id: targetUserId } });
-      }
-      /**
-       * Lets the target user send Direct Messages to the authenticated user again.
-       * https://docs.x.com/x-api/users/unblock-dms
-       *
-       * OAuth2 scopes: `dm.write` `users.read` `tweet.read`
-       */
-      unblockDms(targetUserId) {
-        return this.post("users/:id/dm/unblock", void 0, { params: { id: targetUserId } });
-      }
-    };
-    exports2.default = TwitterApiv2ReadWrite;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2-labs/client.v2.labs.js
-var require_client_v2_labs = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2-labs/client.v2.labs.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterApiv2Labs = void 0;
-    var globals_1 = require_globals();
-    var client_v2_labs_write_1 = __importDefault(require_client_v2_labs_write());
-    var TwitterApiv2Labs = class extends client_v2_labs_write_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V2_LABS_PREFIX;
-      }
-      /**
-       * Get a client with read/write rights.
-       */
-      get readWrite() {
-        return this;
-      }
-    };
-    exports2.TwitterApiv2Labs = TwitterApiv2Labs;
-    exports2.default = TwitterApiv2Labs;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/v2/client.v2.js
-var require_client_v2 = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/v2/client.v2.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterApiv2 = void 0;
-    var globals_1 = require_globals();
-    var client_v2_write_1 = __importDefault(require_client_v2_write());
-    var client_v2_labs_1 = __importDefault(require_client_v2_labs());
-    var TwitterApiv2 = class extends client_v2_write_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_V2_PREFIX;
-      }
-      /* Sub-clients */
-      /**
-       * Get a client with read/write rights.
-       */
-      get readWrite() {
-        return this;
-      }
-      /**
-       * Get a client for v2 labs endpoints.
-       *
-       * @deprecated X retired the Labs endpoints in 2020.
-       */
-      get labs() {
-        if (this._labs)
-          return this._labs;
-        return this._labs = new client_v2_labs_1.default(this);
-      }
-    };
-    exports2.TwitterApiv2 = TwitterApiv2;
-    exports2.default = TwitterApiv2;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client/readonly.js
-var require_readonly = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client/readonly.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_base_1 = __importDefault(require_client_base());
-    var client_v1_read_1 = __importDefault(require_client_v1_read());
-    var client_v2_read_1 = __importDefault(require_client_v2_read());
-    var oauth2_helper_1 = require_oauth2_helper();
-    var request_param_helper_1 = __importDefault(require_request_param_helper());
-    var settings_1 = require_settings();
-    var TwitterApiReadOnly = class extends client_base_1.default {
-      /* Direct access to subclients */
-      /**
-       * Client for the v1.1 API. X no longer serves most v1.1 endpoints, so most of its methods are deprecated: prefer `v2`.
-       */
-      get v1() {
-        if (this._v1)
-          return this._v1;
-        return this._v1 = new client_v1_read_1.default(this);
-      }
-      get v2() {
-        if (this._v2)
-          return this._v2;
-        return this._v2 = new client_v2_read_1.default(this);
-      }
-      /**
-       * Fetch and cache current user.
-       * This method can only be called with a OAuth 1.0a user authentication.
-       *
-       * You can use this method to test if authentication was successful.
-       * Next calls to this methods will use the cached user, unless `forceFetch: true` is given.
-       *
-       * @deprecated Calls the v1.1 `account/verify_credentials` endpoint, which new X API apps can't use. Use `currentUserV2()` instead.
-       */
-      async currentUser(forceFetch = false) {
-        return await this.getCurrentUserObject(forceFetch);
-      }
-      /**
-       * Fetch and cache current user.
-       * This method can only be called with a OAuth 1.0a or OAuth2 user authentication.
-       *
-       * This can only be the slimest available `UserV2` object, with only id, name and username properties defined.
-       * To get a customized `UserV2Result`, use `.v2.me()`
-       *
-       * You can use this method to test if authentication was successful.
-       * Next calls to this methods will use the cached user, unless `forceFetch: true` is given.
-       *
-       * OAuth2 scopes: `tweet.read` & `users.read`
-       */
-      async currentUserV2(forceFetch = false) {
-        return await this.getCurrentUserV2Object(forceFetch);
-      }
-      /* Shortcuts to endpoints */
-      search(what, options) {
-        return this.v2.search(what, options);
-      }
-      /* Authentication */
-      /**
-       * Generate the OAuth request token link for user-based OAuth 1.0 auth.
-       *
-       * ```ts
-       * // Instantiate TwitterApi with consumer keys
-       * const client = new TwitterApi({ appKey: 'consumer_key', appSecret: 'consumer_secret' });
-       *
-       * const tokenRequest = await client.generateAuthLink('oob-or-your-callback-url');
-       * // redirect end-user to tokenRequest.url
-       *
-       * // Save tokenRequest.oauth_token_secret somewhere, it will be needed for next auth step.
-       * ```
-       */
-      async generateAuthLink(oauth_callback = "oob", { authAccessType, linkMode = "authenticate", forceLogin, screenName } = {}) {
-        const oauthResult = await this.post("https://api.x.com/oauth/request_token", { oauth_callback, x_auth_access_type: authAccessType });
-        let url = `https://api.x.com/oauth/${linkMode}?oauth_token=${encodeURIComponent(oauthResult.oauth_token)}`;
-        if (forceLogin !== void 0) {
-          url += `&force_login=${encodeURIComponent(forceLogin)}`;
         }
-        if (screenName !== void 0) {
-          url += `&screen_name=${encodeURIComponent(screenName)}`;
+        return res;
+      };
+      BN.prototype.iushln = function iushln(bits) {
+        assert(typeof bits === "number" && bits >= 0);
+        var r = bits % 26;
+        var s = (bits - r) / 26;
+        var carryMask = 67108863 >>> 26 - r << 26 - r;
+        var i;
+        if (r !== 0) {
+          var carry = 0;
+          for (i = 0; i < this.length; i++) {
+            var newCarry = this.words[i] & carryMask;
+            var c = (this.words[i] | 0) - newCarry << r;
+            this.words[i] = c | carry;
+            carry = newCarry >>> 26 - r;
+          }
+          if (carry) {
+            this.words[i] = carry;
+            this.length++;
+          }
         }
-        if (this._requestMaker.hasPlugins()) {
-          await this._requestMaker.applyPluginMethod("onOAuth1RequestToken", {
-            client: this._requestMaker,
-            url,
-            oauthResult
-          });
+        if (s !== 0) {
+          for (i = this.length - 1; i >= 0; i--) {
+            this.words[i + s] = this.words[i];
+          }
+          for (i = 0; i < s; i++) {
+            this.words[i] = 0;
+          }
+          this.length += s;
+        }
+        return this.strip();
+      };
+      BN.prototype.ishln = function ishln(bits) {
+        assert(this.negative === 0);
+        return this.iushln(bits);
+      };
+      BN.prototype.iushrn = function iushrn(bits, hint, extended) {
+        assert(typeof bits === "number" && bits >= 0);
+        var h;
+        if (hint) {
+          h = (hint - hint % 26) / 26;
+        } else {
+          h = 0;
+        }
+        var r = bits % 26;
+        var s = Math.min((bits - r) / 26, this.length);
+        var mask = 67108863 ^ 67108863 >>> r << r;
+        var maskedWords = extended;
+        h -= s;
+        h = Math.max(0, h);
+        if (maskedWords) {
+          for (var i = 0; i < s; i++) {
+            maskedWords.words[i] = this.words[i];
+          }
+          maskedWords.length = s;
+        }
+        if (s === 0) {
+        } else if (this.length > s) {
+          this.length -= s;
+          for (i = 0; i < this.length; i++) {
+            this.words[i] = this.words[i + s];
+          }
+        } else {
+          this.words[0] = 0;
+          this.length = 1;
+        }
+        var carry = 0;
+        for (i = this.length - 1; i >= 0 && (carry !== 0 || i >= h); i--) {
+          var word = this.words[i] | 0;
+          this.words[i] = carry << 26 - r | word >>> r;
+          carry = word & mask;
+        }
+        if (maskedWords && carry !== 0) {
+          maskedWords.words[maskedWords.length++] = carry;
+        }
+        if (this.length === 0) {
+          this.words[0] = 0;
+          this.length = 1;
+        }
+        return this.strip();
+      };
+      BN.prototype.ishrn = function ishrn(bits, hint, extended) {
+        assert(this.negative === 0);
+        return this.iushrn(bits, hint, extended);
+      };
+      BN.prototype.shln = function shln(bits) {
+        return this.clone().ishln(bits);
+      };
+      BN.prototype.ushln = function ushln(bits) {
+        return this.clone().iushln(bits);
+      };
+      BN.prototype.shrn = function shrn(bits) {
+        return this.clone().ishrn(bits);
+      };
+      BN.prototype.ushrn = function ushrn(bits) {
+        return this.clone().iushrn(bits);
+      };
+      BN.prototype.testn = function testn(bit) {
+        assert(typeof bit === "number" && bit >= 0);
+        var r = bit % 26;
+        var s = (bit - r) / 26;
+        var q = 1 << r;
+        if (this.length <= s) return false;
+        var w = this.words[s];
+        return !!(w & q);
+      };
+      BN.prototype.imaskn = function imaskn(bits) {
+        assert(typeof bits === "number" && bits >= 0);
+        var r = bits % 26;
+        var s = (bits - r) / 26;
+        assert(this.negative === 0, "imaskn works only with positive numbers");
+        if (this.length <= s) {
+          return this;
+        }
+        if (r !== 0) {
+          s++;
+        }
+        this.length = Math.min(s, this.length);
+        if (r !== 0) {
+          var mask = 67108863 ^ 67108863 >>> r << r;
+          this.words[this.length - 1] &= mask;
+        }
+        if (this.length === 0) {
+          this.words[0] = 0;
+          this.length = 1;
+        }
+        return this.strip();
+      };
+      BN.prototype.maskn = function maskn(bits) {
+        return this.clone().imaskn(bits);
+      };
+      BN.prototype.iaddn = function iaddn(num) {
+        assert(typeof num === "number");
+        assert(num < 67108864);
+        if (num < 0) return this.isubn(-num);
+        if (this.negative !== 0) {
+          if (this.length === 1 && (this.words[0] | 0) < num) {
+            this.words[0] = num - (this.words[0] | 0);
+            this.negative = 0;
+            return this;
+          }
+          this.negative = 0;
+          this.isubn(num);
+          this.negative = 1;
+          return this;
+        }
+        return this._iaddn(num);
+      };
+      BN.prototype._iaddn = function _iaddn(num) {
+        this.words[0] += num;
+        for (var i = 0; i < this.length && this.words[i] >= 67108864; i++) {
+          this.words[i] -= 67108864;
+          if (i === this.length - 1) {
+            this.words[i + 1] = 1;
+          } else {
+            this.words[i + 1]++;
+          }
+        }
+        this.length = Math.max(this.length, i + 1);
+        return this;
+      };
+      BN.prototype.isubn = function isubn(num) {
+        assert(typeof num === "number");
+        assert(num < 67108864);
+        if (num < 0) return this.iaddn(-num);
+        if (this.negative !== 0) {
+          this.negative = 0;
+          this.iaddn(num);
+          this.negative = 1;
+          return this;
+        }
+        this.words[0] -= num;
+        if (this.length === 1 && this.words[0] < 0) {
+          this.words[0] = -this.words[0];
+          this.negative = 1;
+        } else {
+          for (var i = 0; i < this.length && this.words[i] < 0; i++) {
+            this.words[i] += 67108864;
+            this.words[i + 1] -= 1;
+          }
+        }
+        return this.strip();
+      };
+      BN.prototype.addn = function addn(num) {
+        return this.clone().iaddn(num);
+      };
+      BN.prototype.subn = function subn(num) {
+        return this.clone().isubn(num);
+      };
+      BN.prototype.iabs = function iabs() {
+        this.negative = 0;
+        return this;
+      };
+      BN.prototype.abs = function abs() {
+        return this.clone().iabs();
+      };
+      BN.prototype._ishlnsubmul = function _ishlnsubmul(num, mul, shift) {
+        var len = num.length + shift;
+        var i;
+        this._expand(len);
+        var w;
+        var carry = 0;
+        for (i = 0; i < num.length; i++) {
+          w = (this.words[i + shift] | 0) + carry;
+          var right = (num.words[i] | 0) * mul;
+          w -= right & 67108863;
+          carry = (w >> 26) - (right / 67108864 | 0);
+          this.words[i + shift] = w & 67108863;
+        }
+        for (; i < this.length - shift; i++) {
+          w = (this.words[i + shift] | 0) + carry;
+          carry = w >> 26;
+          this.words[i + shift] = w & 67108863;
+        }
+        if (carry === 0) return this.strip();
+        assert(carry === -1);
+        carry = 0;
+        for (i = 0; i < this.length; i++) {
+          w = -(this.words[i] | 0) + carry;
+          carry = w >> 26;
+          this.words[i] = w & 67108863;
+        }
+        this.negative = 1;
+        return this.strip();
+      };
+      BN.prototype._wordDiv = function _wordDiv(num, mode) {
+        var shift = this.length - num.length;
+        var a = this.clone();
+        var b = num;
+        var bhi = b.words[b.length - 1] | 0;
+        var bhiBits = this._countBits(bhi);
+        shift = 26 - bhiBits;
+        if (shift !== 0) {
+          b = b.ushln(shift);
+          a.iushln(shift);
+          bhi = b.words[b.length - 1] | 0;
+        }
+        var m = a.length - b.length;
+        var q;
+        if (mode !== "mod") {
+          q = new BN(null);
+          q.length = m + 1;
+          q.words = new Array(q.length);
+          for (var i = 0; i < q.length; i++) {
+            q.words[i] = 0;
+          }
+        }
+        var diff = a.clone()._ishlnsubmul(b, 1, m);
+        if (diff.negative === 0) {
+          a = diff;
+          if (q) {
+            q.words[m] = 1;
+          }
+        }
+        for (var j = m - 1; j >= 0; j--) {
+          var qj = (a.words[b.length + j] | 0) * 67108864 + (a.words[b.length + j - 1] | 0);
+          qj = Math.min(qj / bhi | 0, 67108863);
+          a._ishlnsubmul(b, qj, j);
+          while (a.negative !== 0) {
+            qj--;
+            a.negative = 0;
+            a._ishlnsubmul(b, 1, j);
+            if (!a.isZero()) {
+              a.negative ^= 1;
+            }
+          }
+          if (q) {
+            q.words[j] = qj;
+          }
+        }
+        if (q) {
+          q.strip();
+        }
+        a.strip();
+        if (mode !== "div" && shift !== 0) {
+          a.iushrn(shift);
         }
         return {
-          url,
-          ...oauthResult
+          div: q || null,
+          mod: a
         };
-      }
-      /**
-       * Obtain access to user-based OAuth 1.0 auth.
-       *
-       * After user is redirect from your callback, use obtained oauth_token and oauth_verifier to
-       * instantiate the new TwitterApi instance.
-       *
-       * ```ts
-       * // Use the saved oauth_token_secret associated to oauth_token returned by callback
-       * const requestClient = new TwitterApi({
-       *  appKey: 'consumer_key',
-       *  appSecret: 'consumer_secret',
-       *  accessToken: 'oauth_token',
-       *  accessSecret: 'oauth_token_secret'
-       * });
-       *
-       * // Use oauth_verifier obtained from callback request
-       * const { client: userClient } = await requestClient.login('oauth_verifier');
-       *
-       * // {userClient} is a valid {TwitterApi} object you can use for future requests
-       * ```
-       */
-      async login(oauth_verifier) {
-        const tokens = this.getActiveTokens();
-        if (tokens.type !== "oauth-1.0a")
-          throw new Error("You must setup TwitterApi instance with consumer keys to accept OAuth 1.0 login");
-        const oauth_result = await this.post("https://api.x.com/oauth/access_token", { oauth_token: tokens.accessToken, oauth_verifier });
-        const client2 = new this.constructor({
-          appKey: tokens.appKey,
-          appSecret: tokens.appSecret,
-          accessToken: oauth_result.oauth_token,
-          accessSecret: oauth_result.oauth_token_secret
-        }, this._requestMaker.clientSettings);
+      };
+      BN.prototype.divmod = function divmod(num, mode, positive) {
+        assert(!num.isZero());
+        if (this.isZero()) {
+          return {
+            div: new BN(0),
+            mod: new BN(0)
+          };
+        }
+        var div, mod, res;
+        if (this.negative !== 0 && num.negative === 0) {
+          res = this.neg().divmod(num, mode);
+          if (mode !== "mod") {
+            div = res.div.neg();
+          }
+          if (mode !== "div") {
+            mod = res.mod.neg();
+            if (positive && mod.negative !== 0) {
+              mod.iadd(num);
+            }
+          }
+          return {
+            div,
+            mod
+          };
+        }
+        if (this.negative === 0 && num.negative !== 0) {
+          res = this.divmod(num.neg(), mode);
+          if (mode !== "mod") {
+            div = res.div.neg();
+          }
+          return {
+            div,
+            mod: res.mod
+          };
+        }
+        if ((this.negative & num.negative) !== 0) {
+          res = this.neg().divmod(num.neg(), mode);
+          if (mode !== "div") {
+            mod = res.mod.neg();
+            if (positive && mod.negative !== 0) {
+              mod.isub(num);
+            }
+          }
+          return {
+            div: res.div,
+            mod
+          };
+        }
+        if (num.length > this.length || this.cmp(num) < 0) {
+          return {
+            div: new BN(0),
+            mod: this
+          };
+        }
+        if (num.length === 1) {
+          if (mode === "div") {
+            return {
+              div: this.divn(num.words[0]),
+              mod: null
+            };
+          }
+          if (mode === "mod") {
+            return {
+              div: null,
+              mod: new BN(this.modn(num.words[0]))
+            };
+          }
+          return {
+            div: this.divn(num.words[0]),
+            mod: new BN(this.modn(num.words[0]))
+          };
+        }
+        return this._wordDiv(num, mode);
+      };
+      BN.prototype.div = function div(num) {
+        return this.divmod(num, "div", false).div;
+      };
+      BN.prototype.mod = function mod(num) {
+        return this.divmod(num, "mod", false).mod;
+      };
+      BN.prototype.umod = function umod(num) {
+        return this.divmod(num, "mod", true).mod;
+      };
+      BN.prototype.divRound = function divRound(num) {
+        var dm = this.divmod(num);
+        if (dm.mod.isZero()) return dm.div;
+        var mod = dm.mod.abs();
+        var half = num.abs().iushrn(1);
+        var r2 = num.words[0] & 1;
+        var cmp = mod.cmp(half);
+        if (cmp < 0 || r2 === 1 && cmp === 0) return dm.div;
+        var up = new BN(1);
+        up.negative = this.negative ^ num.negative;
+        return dm.div.iadd(up);
+      };
+      BN.prototype.modn = function modn(num) {
+        assert(num <= 67108863);
+        var p = (1 << 26) % num;
+        var acc = 0;
+        for (var i = this.length - 1; i >= 0; i--) {
+          acc = (p * acc + (this.words[i] | 0)) % num;
+        }
+        return acc;
+      };
+      BN.prototype.idivn = function idivn(num) {
+        assert(num <= 67108863);
+        var carry = 0;
+        for (var i = this.length - 1; i >= 0; i--) {
+          var w = (this.words[i] | 0) + carry * 67108864;
+          this.words[i] = w / num | 0;
+          carry = w % num;
+        }
+        return this.strip();
+      };
+      BN.prototype.divn = function divn(num) {
+        return this.clone().idivn(num);
+      };
+      BN.prototype.egcd = function egcd(p) {
+        assert(p.negative === 0);
+        assert(!p.isZero());
+        var x = this;
+        var y = p.clone();
+        if (x.negative !== 0) {
+          x = x.umod(p);
+        } else {
+          x = x.clone();
+        }
+        var A = new BN(1);
+        var B = new BN(0);
+        var C = new BN(0);
+        var D = new BN(1);
+        var g = 0;
+        while (x.isEven() && y.isEven()) {
+          x.iushrn(1);
+          y.iushrn(1);
+          ++g;
+        }
+        var yp = y.clone();
+        var xp = x.clone();
+        while (!x.isZero()) {
+          for (var i = 0, im = 1; (x.words[0] & im) === 0 && i < 26; ++i, im <<= 1) ;
+          if (i > 0) {
+            x.iushrn(i);
+            while (i-- > 0) {
+              if (A.isOdd() || B.isOdd()) {
+                A.iadd(yp);
+                B.isub(xp);
+              }
+              A.iushrn(1);
+              B.iushrn(1);
+            }
+          }
+          for (var j = 0, jm = 1; (y.words[0] & jm) === 0 && j < 26; ++j, jm <<= 1) ;
+          if (j > 0) {
+            y.iushrn(j);
+            while (j-- > 0) {
+              if (C.isOdd() || D.isOdd()) {
+                C.iadd(yp);
+                D.isub(xp);
+              }
+              C.iushrn(1);
+              D.iushrn(1);
+            }
+          }
+          if (x.cmp(y) >= 0) {
+            x.isub(y);
+            A.isub(C);
+            B.isub(D);
+          } else {
+            y.isub(x);
+            C.isub(A);
+            D.isub(B);
+          }
+        }
         return {
-          accessToken: oauth_result.oauth_token,
-          accessSecret: oauth_result.oauth_token_secret,
-          userId: oauth_result.user_id,
-          screenName: oauth_result.screen_name,
-          client: client2
+          a: C,
+          b: D,
+          gcd: y.iushln(g)
         };
-      }
-      /**
-       * Enable application-only authentication.
-       *
-       * To make the request, instantiate TwitterApi with consumer and secret.
-       *
-       * ```ts
-       * const requestClient = new TwitterApi({ appKey: 'consumer', appSecret: 'secret' });
-       * const appClient = await requestClient.appLogin();
-       *
-       * // Use {appClient} to make requests
-       * ```
-       */
-      async appLogin() {
-        const tokens = this.getActiveTokens();
-        if (tokens.type !== "oauth-1.0a")
-          throw new Error("You must setup TwitterApi instance with consumer keys to accept app-only login");
-        const basicClient = new this.constructor({ username: tokens.appKey, password: tokens.appSecret }, this._requestMaker.clientSettings);
-        const res = await basicClient.post("https://api.x.com/oauth2/token", { grant_type: "client_credentials" });
-        return new this.constructor(res.access_token, this._requestMaker.clientSettings);
-      }
-      /* OAuth 2 user authentication */
-      /**
-       * Generate the OAuth request token link for user-based OAuth 2.0 auth.
-       *
-       * - **You can only use v2 API endpoints with this authentication method.**
-       * - **You need to specify which scope you want to have when you create your auth link. Make sure it matches your needs.**
-       *
-       * See https://developer.x.com/en/docs/authentication/oauth-2-0/user-access-token for details.
-       *
-       * ```ts
-       * // Instantiate TwitterApi with client ID
-       * const client = new TwitterApi({ clientId: 'yourClientId' });
-       *
-       * // Generate a link to callback URL that will gives a token with tweet+user read access
-       * const link = client.generateOAuth2AuthLink('your-callback-url', { scope: ['tweet.read', 'users.read'] });
-       *
-       * // Extract props from generate link
-       * const { url, state, codeVerifier } = link;
-       *
-       * // redirect end-user to url
-       * // Save `state` and `codeVerifier` somewhere, it will be needed for next auth step.
-       * ```
-       */
-      generateOAuth2AuthLink(redirectUri, options = {}) {
-        var _a, _b;
-        if (!this._requestMaker.clientId) {
-          throw new Error("Twitter API instance is not initialized with client ID. You can find your client ID in Twitter Developer Portal. Please build an instance with: new TwitterApi({ clientId: '<yourClientId>' })");
+      };
+      BN.prototype._invmp = function _invmp(p) {
+        assert(p.negative === 0);
+        assert(!p.isZero());
+        var a = this;
+        var b = p.clone();
+        if (a.negative !== 0) {
+          a = a.umod(p);
+        } else {
+          a = a.clone();
         }
-        const state = (_a = options.state) !== null && _a !== void 0 ? _a : oauth2_helper_1.OAuth2Helper.generateRandomString(32);
-        const codeVerifier = oauth2_helper_1.OAuth2Helper.getCodeVerifier();
-        const codeChallenge = oauth2_helper_1.OAuth2Helper.getCodeChallengeFromVerifier(codeVerifier);
-        const rawScope = (_b = options.scope) !== null && _b !== void 0 ? _b : "";
-        const scope = Array.isArray(rawScope) ? rawScope.join(" ") : rawScope;
-        const url = new URL("https://x.com/i/oauth2/authorize");
-        const query = {
-          response_type: "code",
-          client_id: this._requestMaker.clientId,
-          redirect_uri: redirectUri,
-          state,
-          code_challenge: codeChallenge,
-          code_challenge_method: "s256",
-          scope
-        };
-        request_param_helper_1.default.addQueryParamsToUrl(url, query);
-        const result = {
-          url: url.toString(),
-          state,
-          codeVerifier,
-          codeChallenge
-        };
-        if (this._requestMaker.hasPlugins()) {
-          this._requestMaker.applyPluginMethod("onOAuth2RequestToken", {
-            client: this._requestMaker,
-            result,
-            redirectUri
-          }).catch((error) => settings_1.TwitterApiV2Settings.logger.log("onOAuth2RequestToken plugin hook failed:", error));
+        var x1 = new BN(1);
+        var x2 = new BN(0);
+        var delta = b.clone();
+        while (a.cmpn(1) > 0 && b.cmpn(1) > 0) {
+          for (var i = 0, im = 1; (a.words[0] & im) === 0 && i < 26; ++i, im <<= 1) ;
+          if (i > 0) {
+            a.iushrn(i);
+            while (i-- > 0) {
+              if (x1.isOdd()) {
+                x1.iadd(delta);
+              }
+              x1.iushrn(1);
+            }
+          }
+          for (var j = 0, jm = 1; (b.words[0] & jm) === 0 && j < 26; ++j, jm <<= 1) ;
+          if (j > 0) {
+            b.iushrn(j);
+            while (j-- > 0) {
+              if (x2.isOdd()) {
+                x2.iadd(delta);
+              }
+              x2.iushrn(1);
+            }
+          }
+          if (a.cmp(b) >= 0) {
+            a.isub(b);
+            x1.isub(x2);
+          } else {
+            b.isub(a);
+            x2.isub(x1);
+          }
         }
-        return result;
-      }
-      /**
-       * Obtain access to user-based OAuth 2.0 auth.
-       *
-       * After user is redirect from your callback, use obtained code to
-       * instantiate the new TwitterApi instance.
-       *
-       * You need to obtain `codeVerifier` from a call to `.generateOAuth2AuthLink`.
-       *
-       * ```ts
-       * // Use the saved codeVerifier associated to state (present in query string of callback)
-       * const requestClient = new TwitterApi({ clientId: 'yourClientId' });
-       *
-       * const { client: userClient, refreshToken } = await requestClient.loginWithOAuth2({
-       *  code: 'codeFromQueryString',
-       *  // the same URL given to generateOAuth2AuthLink
-       *  redirectUri,
-       *  // the verifier returned by generateOAuth2AuthLink
-       *  codeVerifier,
-       * });
-       *
-       * // {userClient} is a valid {TwitterApi} object you can use for future requests
-       * // {refreshToken} is defined if 'offline.access' is in scope.
-       * ```
-       */
-      async loginWithOAuth2({ code, codeVerifier, redirectUri }) {
-        if (!this._requestMaker.clientId) {
-          throw new Error("Twitter API instance is not initialized with client ID. Please build an instance with: new TwitterApi({ clientId: '<yourClientId>' })");
+        var res;
+        if (a.cmpn(1) === 0) {
+          res = x1;
+        } else {
+          res = x2;
         }
-        const accessTokenResult = await this.post("https://api.x.com/2/oauth2/token", {
-          code,
-          code_verifier: codeVerifier,
-          redirect_uri: redirectUri,
-          grant_type: "authorization_code",
-          client_id: this._requestMaker.clientId,
-          client_secret: this._requestMaker.clientSecret
-        });
-        return this.parseOAuth2AccessTokenResult(accessTokenResult);
-      }
-      /**
-       * Obtain a new access token to user-based OAuth 2.0 auth from a refresh token.
-       *
-       * ```ts
-       * const requestClient = new TwitterApi({ clientId: 'yourClientId' });
-       *
-       * const { client: userClient } = await requestClient.refreshOAuth2Token('refreshToken');
-       * // {userClient} is a valid {TwitterApi} object you can use for future requests
-       * ```
-       */
-      async refreshOAuth2Token(refreshToken) {
-        if (!this._requestMaker.clientId) {
-          throw new Error("Twitter API instance is not initialized with client ID. Please build an instance with: new TwitterApi({ clientId: '<yourClientId>' })");
+        if (res.cmpn(0) < 0) {
+          res.iadd(p);
         }
-        const accessTokenResult = await this.post("https://api.x.com/2/oauth2/token", {
-          refresh_token: refreshToken,
-          grant_type: "refresh_token",
-          client_id: this._requestMaker.clientId,
-          client_secret: this._requestMaker.clientSecret
-        });
-        return this.parseOAuth2AccessTokenResult(accessTokenResult);
-      }
-      /**
-       * Exchange the OAuth 1.0a access token and secret of a user for OAuth 2.0 tokens, without asking the user to log in again.
-       * The scopes are the ones matching the user's OAuth 1.0a permissions, with `offline.access`, so a refresh token is always returned.
-       * Each exchange invalidates the OAuth 2.0 tokens obtained by the previous exchange of the same token.
-       *
-       * https://docs.x.com/fundamentals/authentication/oauth-2-0/oauth-1-0a-token-exchange
-       *
-       * ```ts
-       * // With the OAuth 2.0 client ID, and the client secret of a confidential client
-       * const requestClient = new TwitterApi({ clientId: 'yourClientId', clientSecret: 'yourClientSecret' });
-       *
-       * const { client: userClient, refreshToken } = await requestClient.exchangeOAuth1Token({
-       *  accessToken: 'oauth1AccessToken',
-       *  accessSecret: 'oauth1AccessSecret',
-       * });
-       * ```
-       */
-      async exchangeOAuth1Token({ accessToken, accessSecret, scope }) {
-        if (!this._requestMaker.clientId) {
-          throw new Error("Twitter API instance is not initialized with client ID. Please build an instance with: new TwitterApi({ clientId: '<yourClientId>' })");
+        return res;
+      };
+      BN.prototype.gcd = function gcd(num) {
+        if (this.isZero()) return num.abs();
+        if (num.isZero()) return this.abs();
+        var a = this.clone();
+        var b = num.clone();
+        a.negative = 0;
+        b.negative = 0;
+        for (var shift = 0; a.isEven() && b.isEven(); shift++) {
+          a.iushrn(1);
+          b.iushrn(1);
         }
-        const accessTokenResult = await this.post("https://api.x.com/2/oauth2/token", {
-          grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
-          subject_token: accessToken,
-          subject_token_type: "urn:x:params:oauth:token-type:oauth1_token",
-          oauth_token_secret: accessSecret,
-          scope: Array.isArray(scope) ? scope.join(" ") : scope,
-          // Confidential clients authenticate with their secret in a Basic header instead
-          client_id: this._requestMaker.clientSecret ? void 0 : this._requestMaker.clientId
-        }, { forceBodyMode: "url" });
-        return this.parseOAuth2AccessTokenResult(accessTokenResult);
-      }
-      /**
-       * Revoke a single user-based OAuth 2.0 token.
-       *
-       * You must specify its source, access token (directly after login)
-       * or refresh token (if you've called `.refreshOAuth2Token` before).
-       */
-      async revokeOAuth2Token(token, tokenType = "access_token") {
-        if (!this._requestMaker.clientId) {
-          throw new Error("Twitter API instance is not initialized with client ID. Please build an instance with: new TwitterApi({ clientId: '<yourClientId>' })");
-        }
-        return await this.post("https://api.x.com/2/oauth2/revoke", {
-          client_id: this._requestMaker.clientId,
-          client_secret: this._requestMaker.clientSecret,
-          token,
-          token_type_hint: tokenType
-        });
-      }
-      parseOAuth2AccessTokenResult(result) {
-        const client2 = new this.constructor(result.access_token, this._requestMaker.clientSettings);
-        const scope = result.scope.split(" ").filter((e) => e);
-        return {
-          client: client2,
-          expiresIn: result.expires_in,
-          accessToken: result.access_token,
-          scope,
-          refreshToken: result.refresh_token
-        };
-      }
-    };
-    exports2.default = TwitterApiReadOnly;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client/readwrite.js
-var require_readwrite = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client/readwrite.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_v1_write_1 = __importDefault(require_client_v1_write());
-    var client_v2_write_1 = __importDefault(require_client_v2_write());
-    var readonly_1 = __importDefault(require_readonly());
-    var TwitterApiReadWrite = class extends readonly_1.default {
-      /* Direct access to subclients */
-      /**
-       * Client for the v1.1 API. X no longer serves most v1.1 endpoints, so most of its methods are deprecated: prefer `v2`.
-       */
-      get v1() {
-        if (this._v1)
-          return this._v1;
-        return this._v1 = new client_v1_write_1.default(this);
-      }
-      get v2() {
-        if (this._v2)
-          return this._v2;
-        return this._v2 = new client_v2_write_1.default(this);
-      }
-      /**
-       * Get a client with read only rights.
-       */
-      get readOnly() {
-        return this;
-      }
-    };
-    exports2.default = TwitterApiReadWrite;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/ads/client.ads.read.js
-var require_client_ads_read = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/ads/client.ads.read.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_subclient_1 = __importDefault(require_client_subclient());
-    var globals_1 = require_globals();
-    var TwitterAdsReadOnly = class extends client_subclient_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_ADS_PREFIX;
-      }
-    };
-    exports2.default = TwitterAdsReadOnly;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/ads/client.ads.write.js
-var require_client_ads_write = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/ads/client.ads.write.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var globals_1 = require_globals();
-    var client_ads_read_1 = __importDefault(require_client_ads_read());
-    var TwitterAdsReadWrite = class extends client_ads_read_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_ADS_PREFIX;
-      }
-      /**
-       * Get a client with only read rights.
-       */
-      get readOnly() {
-        return this;
-      }
-    };
-    exports2.default = TwitterAdsReadWrite;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/ads-sandbox/client.ads-sandbox.read.js
-var require_client_ads_sandbox_read = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/ads-sandbox/client.ads-sandbox.read.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var client_subclient_1 = __importDefault(require_client_subclient());
-    var globals_1 = require_globals();
-    var TwitterAdsSandboxReadOnly = class extends client_subclient_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_ADS_SANDBOX_PREFIX;
-      }
-    };
-    exports2.default = TwitterAdsSandboxReadOnly;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/ads-sandbox/client.ads-sandbox.write.js
-var require_client_ads_sandbox_write = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/ads-sandbox/client.ads-sandbox.write.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    var globals_1 = require_globals();
-    var client_ads_sandbox_read_1 = __importDefault(require_client_ads_sandbox_read());
-    var TwitterAdsSandboxReadWrite = class extends client_ads_sandbox_read_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_ADS_SANDBOX_PREFIX;
-      }
-      /**
-       * Get a client with only read rights.
-       */
-      get readOnly() {
-        return this;
-      }
-    };
-    exports2.default = TwitterAdsSandboxReadWrite;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/ads-sandbox/client.ads-sandbox.js
-var require_client_ads_sandbox = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/ads-sandbox/client.ads-sandbox.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterAdsSandbox = void 0;
-    var globals_1 = require_globals();
-    var client_ads_sandbox_write_1 = __importDefault(require_client_ads_sandbox_write());
-    var TwitterAdsSandbox = class extends client_ads_sandbox_write_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_ADS_SANDBOX_PREFIX;
-      }
-      /**
-       * Get a client with read/write rights.
-       */
-      get readWrite() {
-        return this;
-      }
-    };
-    exports2.TwitterAdsSandbox = TwitterAdsSandbox;
-    exports2.default = TwitterAdsSandbox;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/ads/client.ads.js
-var require_client_ads = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/ads/client.ads.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterAds = void 0;
-    var globals_1 = require_globals();
-    var client_ads_write_1 = __importDefault(require_client_ads_write());
-    var client_ads_sandbox_1 = __importDefault(require_client_ads_sandbox());
-    var TwitterAds = class extends client_ads_write_1.default {
-      constructor() {
-        super(...arguments);
-        this._prefix = globals_1.API_ADS_PREFIX;
-      }
-      /**
-       * Get a client with read/write rights.
-       */
-      get readWrite() {
-        return this;
-      }
-      /**
-       * Get Twitter Ads Sandbox API client
-       */
-      get sandbox() {
-        if (this._sandbox)
-          return this._sandbox;
-        return this._sandbox = new client_ads_sandbox_1.default(this);
-      }
-    };
-    exports2.TwitterAds = TwitterAds;
-    exports2.default = TwitterAds;
-  }
-});
-
-// node_modules/twitter-api-v2/dist/cjs/client/index.js
-var require_client = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/client/index.js"(exports2) {
-    "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.TwitterApiReadOnly = exports2.TwitterApiReadWrite = exports2.TwitterApi = void 0;
-    var client_v1_1 = __importDefault(require_client_v1());
-    var client_v2_1 = __importDefault(require_client_v2());
-    var readwrite_1 = __importDefault(require_readwrite());
-    exports2.TwitterApiReadWrite = readwrite_1.default;
-    var readonly_1 = __importDefault(require_readonly());
-    exports2.TwitterApiReadOnly = readonly_1.default;
-    var client_ads_1 = __importDefault(require_client_ads());
-    var TwitterApi2 = class extends readwrite_1.default {
-      /* Direct access to subclients */
-      /**
-       * Client for the v1.1 API. X no longer serves most v1.1 endpoints, so most of its methods are deprecated: prefer `v2`.
-       */
-      get v1() {
-        if (this._v1)
-          return this._v1;
-        return this._v1 = new client_v1_1.default(this);
-      }
-      get v2() {
-        if (this._v2)
-          return this._v2;
-        return this._v2 = new client_v2_1.default(this);
-      }
-      /**
-       * Get a client with read/write rights.
-       */
-      get readWrite() {
-        return this;
-      }
-      /**
-       * Get Twitter Ads API client
-       */
-      get ads() {
-        if (this._ads)
-          return this._ads;
-        return this._ads = new client_ads_1.default(this);
-      }
-      /* Static helpers */
-      static getErrors(error) {
-        var _a;
-        if (typeof error !== "object" || !error)
-          return [];
-        const data = error.data;
-        if (typeof data !== "object" || !data)
-          return [];
-        return (_a = data.errors) !== null && _a !== void 0 ? _a : [];
-      }
-      /** Extract another image size than obtained in a `profile_image_url` or `profile_image_url_https` field of a user object. */
-      static getProfileImageInSize(profileImageUrl, size) {
-        const lastPart = profileImageUrl.split("/").pop();
-        const sizes = ["normal", "bigger", "mini"];
-        let originalUrl = profileImageUrl;
-        for (const availableSize of sizes) {
-          if (lastPart.includes(`_${availableSize}`)) {
-            originalUrl = profileImageUrl.replace(`_${availableSize}`, "");
+        do {
+          while (a.isEven()) {
+            a.iushrn(1);
+          }
+          while (b.isEven()) {
+            b.iushrn(1);
+          }
+          var r = a.cmp(b);
+          if (r < 0) {
+            var t = a;
+            a = b;
+            b = t;
+          } else if (r === 0 || b.cmpn(1) === 0) {
             break;
           }
+          a.isub(b);
+        } while (true);
+        return b.iushln(shift);
+      };
+      BN.prototype.invm = function invm(num) {
+        return this.egcd(num).a.umod(num);
+      };
+      BN.prototype.isEven = function isEven() {
+        return (this.words[0] & 1) === 0;
+      };
+      BN.prototype.isOdd = function isOdd() {
+        return (this.words[0] & 1) === 1;
+      };
+      BN.prototype.andln = function andln(num) {
+        return this.words[0] & num;
+      };
+      BN.prototype.bincn = function bincn(bit) {
+        assert(typeof bit === "number");
+        var r = bit % 26;
+        var s = (bit - r) / 26;
+        var q = 1 << r;
+        if (this.length <= s) {
+          this._expand(s + 1);
+          this.words[s] |= q;
+          return this;
         }
-        if (size === "original") {
-          return originalUrl;
+        var carry = q;
+        for (var i = s; carry !== 0 && i < this.length; i++) {
+          var w = this.words[i] | 0;
+          w += carry;
+          carry = w >>> 26;
+          w &= 67108863;
+          this.words[i] = w;
         }
-        const extPos = originalUrl.lastIndexOf(".");
-        if (extPos !== -1) {
-          const ext = originalUrl.slice(extPos + 1);
-          return originalUrl.slice(0, extPos) + "_" + size + "." + ext;
+        if (carry !== 0) {
+          this.words[i] = carry;
+          this.length++;
+        }
+        return this;
+      };
+      BN.prototype.isZero = function isZero() {
+        return this.length === 1 && this.words[0] === 0;
+      };
+      BN.prototype.cmpn = function cmpn(num) {
+        var negative = num < 0;
+        if (this.negative !== 0 && !negative) return -1;
+        if (this.negative === 0 && negative) return 1;
+        this.strip();
+        var res;
+        if (this.length > 1) {
+          res = 1;
         } else {
-          return originalUrl + "_" + size;
+          if (negative) {
+            num = -num;
+          }
+          assert(num <= 67108863, "Number is too big");
+          var w = this.words[0] | 0;
+          res = w === num ? 0 : w < num ? -1 : 1;
+        }
+        if (this.negative !== 0) return -res | 0;
+        return res;
+      };
+      BN.prototype.cmp = function cmp(num) {
+        if (this.negative !== 0 && num.negative === 0) return -1;
+        if (this.negative === 0 && num.negative !== 0) return 1;
+        var res = this.ucmp(num);
+        if (this.negative !== 0) return -res | 0;
+        return res;
+      };
+      BN.prototype.ucmp = function ucmp(num) {
+        if (this.length > num.length) return 1;
+        if (this.length < num.length) return -1;
+        var res = 0;
+        for (var i = this.length - 1; i >= 0; i--) {
+          var a = this.words[i] | 0;
+          var b = num.words[i] | 0;
+          if (a === b) continue;
+          if (a < b) {
+            res = -1;
+          } else if (a > b) {
+            res = 1;
+          }
+          break;
+        }
+        return res;
+      };
+      BN.prototype.gtn = function gtn(num) {
+        return this.cmpn(num) === 1;
+      };
+      BN.prototype.gt = function gt(num) {
+        return this.cmp(num) === 1;
+      };
+      BN.prototype.gten = function gten(num) {
+        return this.cmpn(num) >= 0;
+      };
+      BN.prototype.gte = function gte(num) {
+        return this.cmp(num) >= 0;
+      };
+      BN.prototype.ltn = function ltn(num) {
+        return this.cmpn(num) === -1;
+      };
+      BN.prototype.lt = function lt(num) {
+        return this.cmp(num) === -1;
+      };
+      BN.prototype.lten = function lten(num) {
+        return this.cmpn(num) <= 0;
+      };
+      BN.prototype.lte = function lte(num) {
+        return this.cmp(num) <= 0;
+      };
+      BN.prototype.eqn = function eqn(num) {
+        return this.cmpn(num) === 0;
+      };
+      BN.prototype.eq = function eq(num) {
+        return this.cmp(num) === 0;
+      };
+      BN.red = function red(num) {
+        return new Red(num);
+      };
+      BN.prototype.toRed = function toRed(ctx) {
+        assert(!this.red, "Already a number in reduction context");
+        assert(this.negative === 0, "red works only with positives");
+        return ctx.convertTo(this)._forceRed(ctx);
+      };
+      BN.prototype.fromRed = function fromRed() {
+        assert(this.red, "fromRed works only with numbers in reduction context");
+        return this.red.convertFrom(this);
+      };
+      BN.prototype._forceRed = function _forceRed(ctx) {
+        this.red = ctx;
+        return this;
+      };
+      BN.prototype.forceRed = function forceRed(ctx) {
+        assert(!this.red, "Already a number in reduction context");
+        return this._forceRed(ctx);
+      };
+      BN.prototype.redAdd = function redAdd(num) {
+        assert(this.red, "redAdd works only with red numbers");
+        return this.red.add(this, num);
+      };
+      BN.prototype.redIAdd = function redIAdd(num) {
+        assert(this.red, "redIAdd works only with red numbers");
+        return this.red.iadd(this, num);
+      };
+      BN.prototype.redSub = function redSub(num) {
+        assert(this.red, "redSub works only with red numbers");
+        return this.red.sub(this, num);
+      };
+      BN.prototype.redISub = function redISub(num) {
+        assert(this.red, "redISub works only with red numbers");
+        return this.red.isub(this, num);
+      };
+      BN.prototype.redShl = function redShl(num) {
+        assert(this.red, "redShl works only with red numbers");
+        return this.red.shl(this, num);
+      };
+      BN.prototype.redMul = function redMul(num) {
+        assert(this.red, "redMul works only with red numbers");
+        this.red._verify2(this, num);
+        return this.red.mul(this, num);
+      };
+      BN.prototype.redIMul = function redIMul(num) {
+        assert(this.red, "redMul works only with red numbers");
+        this.red._verify2(this, num);
+        return this.red.imul(this, num);
+      };
+      BN.prototype.redSqr = function redSqr() {
+        assert(this.red, "redSqr works only with red numbers");
+        this.red._verify1(this);
+        return this.red.sqr(this);
+      };
+      BN.prototype.redISqr = function redISqr() {
+        assert(this.red, "redISqr works only with red numbers");
+        this.red._verify1(this);
+        return this.red.isqr(this);
+      };
+      BN.prototype.redSqrt = function redSqrt() {
+        assert(this.red, "redSqrt works only with red numbers");
+        this.red._verify1(this);
+        return this.red.sqrt(this);
+      };
+      BN.prototype.redInvm = function redInvm() {
+        assert(this.red, "redInvm works only with red numbers");
+        this.red._verify1(this);
+        return this.red.invm(this);
+      };
+      BN.prototype.redNeg = function redNeg() {
+        assert(this.red, "redNeg works only with red numbers");
+        this.red._verify1(this);
+        return this.red.neg(this);
+      };
+      BN.prototype.redPow = function redPow(num) {
+        assert(this.red && !num.red, "redPow(normalNum)");
+        this.red._verify1(this);
+        return this.red.pow(this, num);
+      };
+      var primes = {
+        k256: null,
+        p224: null,
+        p192: null,
+        p25519: null
+      };
+      function MPrime(name, p) {
+        this.name = name;
+        this.p = new BN(p, 16);
+        this.n = this.p.bitLength();
+        this.k = new BN(1).iushln(this.n).isub(this.p);
+        this.tmp = this._tmp();
+      }
+      MPrime.prototype._tmp = function _tmp() {
+        var tmp = new BN(null);
+        tmp.words = new Array(Math.ceil(this.n / 13));
+        return tmp;
+      };
+      MPrime.prototype.ireduce = function ireduce(num) {
+        var r = num;
+        var rlen;
+        do {
+          this.split(r, this.tmp);
+          r = this.imulK(r);
+          r = r.iadd(this.tmp);
+          rlen = r.bitLength();
+        } while (rlen > this.n);
+        var cmp = rlen < this.n ? -1 : r.ucmp(this.p);
+        if (cmp === 0) {
+          r.words[0] = 0;
+          r.length = 1;
+        } else if (cmp > 0) {
+          r.isub(this.p);
+        } else {
+          if (r.strip !== void 0) {
+            r.strip();
+          } else {
+            r._strip();
+          }
+        }
+        return r;
+      };
+      MPrime.prototype.split = function split(input, out) {
+        input.iushrn(this.n, 0, out);
+      };
+      MPrime.prototype.imulK = function imulK(num) {
+        return num.imul(this.k);
+      };
+      function K256() {
+        MPrime.call(
+          this,
+          "k256",
+          "ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff fffffffe fffffc2f"
+        );
+      }
+      inherits(K256, MPrime);
+      K256.prototype.split = function split(input, output) {
+        var mask = 4194303;
+        var outLen = Math.min(input.length, 9);
+        for (var i = 0; i < outLen; i++) {
+          output.words[i] = input.words[i];
+        }
+        output.length = outLen;
+        if (input.length <= 9) {
+          input.words[0] = 0;
+          input.length = 1;
+          return;
+        }
+        var prev = input.words[9];
+        output.words[output.length++] = prev & mask;
+        for (i = 10; i < input.length; i++) {
+          var next = input.words[i] | 0;
+          input.words[i - 10] = (next & mask) << 4 | prev >>> 22;
+          prev = next;
+        }
+        prev >>>= 22;
+        input.words[i - 10] = prev;
+        if (prev === 0 && input.length > 10) {
+          input.length -= 10;
+        } else {
+          input.length -= 9;
+        }
+      };
+      K256.prototype.imulK = function imulK(num) {
+        num.words[num.length] = 0;
+        num.words[num.length + 1] = 0;
+        num.length += 2;
+        var lo = 0;
+        for (var i = 0; i < num.length; i++) {
+          var w = num.words[i] | 0;
+          lo += w * 977;
+          num.words[i] = lo & 67108863;
+          lo = w * 64 + (lo / 67108864 | 0);
+        }
+        if (num.words[num.length - 1] === 0) {
+          num.length--;
+          if (num.words[num.length - 1] === 0) {
+            num.length--;
+          }
+        }
+        return num;
+      };
+      function P224() {
+        MPrime.call(
+          this,
+          "p224",
+          "ffffffff ffffffff ffffffff ffffffff 00000000 00000000 00000001"
+        );
+      }
+      inherits(P224, MPrime);
+      function P192() {
+        MPrime.call(
+          this,
+          "p192",
+          "ffffffff ffffffff ffffffff fffffffe ffffffff ffffffff"
+        );
+      }
+      inherits(P192, MPrime);
+      function P25519() {
+        MPrime.call(
+          this,
+          "25519",
+          "7fffffffffffffff ffffffffffffffff ffffffffffffffff ffffffffffffffed"
+        );
+      }
+      inherits(P25519, MPrime);
+      P25519.prototype.imulK = function imulK(num) {
+        var carry = 0;
+        for (var i = 0; i < num.length; i++) {
+          var hi = (num.words[i] | 0) * 19 + carry;
+          var lo = hi & 67108863;
+          hi >>>= 26;
+          num.words[i] = lo;
+          carry = hi;
+        }
+        if (carry !== 0) {
+          num.words[num.length++] = carry;
+        }
+        return num;
+      };
+      BN._prime = function prime(name) {
+        if (primes[name]) return primes[name];
+        var prime2;
+        if (name === "k256") {
+          prime2 = new K256();
+        } else if (name === "p224") {
+          prime2 = new P224();
+        } else if (name === "p192") {
+          prime2 = new P192();
+        } else if (name === "p25519") {
+          prime2 = new P25519();
+        } else {
+          throw new Error("Unknown prime " + name);
+        }
+        primes[name] = prime2;
+        return prime2;
+      };
+      function Red(m) {
+        if (typeof m === "string") {
+          var prime = BN._prime(m);
+          this.m = prime.p;
+          this.prime = prime;
+        } else {
+          assert(m.gtn(1), "modulus must be greater than 1");
+          this.m = m;
+          this.prime = null;
         }
       }
-    };
-    exports2.TwitterApi = TwitterApi2;
-    exports2.default = TwitterApi2;
+      Red.prototype._verify1 = function _verify1(a) {
+        assert(a.negative === 0, "red works only with positives");
+        assert(a.red, "red works only with red numbers");
+      };
+      Red.prototype._verify2 = function _verify2(a, b) {
+        assert((a.negative | b.negative) === 0, "red works only with positives");
+        assert(
+          a.red && a.red === b.red,
+          "red works only with red numbers"
+        );
+      };
+      Red.prototype.imod = function imod(a) {
+        if (this.prime) return this.prime.ireduce(a)._forceRed(this);
+        return a.umod(this.m)._forceRed(this);
+      };
+      Red.prototype.neg = function neg(a) {
+        if (a.isZero()) {
+          return a.clone();
+        }
+        return this.m.sub(a)._forceRed(this);
+      };
+      Red.prototype.add = function add(a, b) {
+        this._verify2(a, b);
+        var res = a.add(b);
+        if (res.cmp(this.m) >= 0) {
+          res.isub(this.m);
+        }
+        return res._forceRed(this);
+      };
+      Red.prototype.iadd = function iadd(a, b) {
+        this._verify2(a, b);
+        var res = a.iadd(b);
+        if (res.cmp(this.m) >= 0) {
+          res.isub(this.m);
+        }
+        return res;
+      };
+      Red.prototype.sub = function sub(a, b) {
+        this._verify2(a, b);
+        var res = a.sub(b);
+        if (res.cmpn(0) < 0) {
+          res.iadd(this.m);
+        }
+        return res._forceRed(this);
+      };
+      Red.prototype.isub = function isub(a, b) {
+        this._verify2(a, b);
+        var res = a.isub(b);
+        if (res.cmpn(0) < 0) {
+          res.iadd(this.m);
+        }
+        return res;
+      };
+      Red.prototype.shl = function shl(a, num) {
+        this._verify1(a);
+        return this.imod(a.ushln(num));
+      };
+      Red.prototype.imul = function imul(a, b) {
+        this._verify2(a, b);
+        return this.imod(a.imul(b));
+      };
+      Red.prototype.mul = function mul(a, b) {
+        this._verify2(a, b);
+        return this.imod(a.mul(b));
+      };
+      Red.prototype.isqr = function isqr(a) {
+        return this.imul(a, a.clone());
+      };
+      Red.prototype.sqr = function sqr(a) {
+        return this.mul(a, a);
+      };
+      Red.prototype.sqrt = function sqrt(a) {
+        if (a.isZero()) return a.clone();
+        var mod3 = this.m.andln(3);
+        assert(mod3 % 2 === 1);
+        if (mod3 === 3) {
+          var pow = this.m.add(new BN(1)).iushrn(2);
+          return this.pow(a, pow);
+        }
+        var q = this.m.subn(1);
+        var s = 0;
+        while (!q.isZero() && q.andln(1) === 0) {
+          s++;
+          q.iushrn(1);
+        }
+        assert(!q.isZero());
+        var one = new BN(1).toRed(this);
+        var nOne = one.redNeg();
+        var lpow = this.m.subn(1).iushrn(1);
+        var z = this.m.bitLength();
+        z = new BN(2 * z * z).toRed(this);
+        while (this.pow(z, lpow).cmp(nOne) !== 0) {
+          z.redIAdd(nOne);
+        }
+        var c = this.pow(z, q);
+        var r = this.pow(a, q.addn(1).iushrn(1));
+        var t = this.pow(a, q);
+        var m = s;
+        while (t.cmp(one) !== 0) {
+          var tmp = t;
+          for (var i = 0; tmp.cmp(one) !== 0; i++) {
+            tmp = tmp.redSqr();
+          }
+          assert(i < m);
+          var b = this.pow(c, new BN(1).iushln(m - i - 1));
+          r = r.redMul(b);
+          c = b.redSqr();
+          t = t.redMul(c);
+          m = i;
+        }
+        return r;
+      };
+      Red.prototype.invm = function invm(a) {
+        var inv = a._invmp(this.m);
+        if (inv.negative !== 0) {
+          inv.negative = 0;
+          return this.imod(inv).redNeg();
+        } else {
+          return this.imod(inv);
+        }
+      };
+      Red.prototype.pow = function pow(a, num) {
+        if (num.isZero()) return new BN(1).toRed(this);
+        if (num.cmpn(1) === 0) return a.clone();
+        var windowSize = 4;
+        var wnd = new Array(1 << windowSize);
+        wnd[0] = new BN(1).toRed(this);
+        wnd[1] = a;
+        for (var i = 2; i < wnd.length; i++) {
+          wnd[i] = this.mul(wnd[i - 1], a);
+        }
+        var res = wnd[0];
+        var current = 0;
+        var currentLen = 0;
+        var start = num.bitLength() % 26;
+        if (start === 0) {
+          start = 26;
+        }
+        for (i = num.length - 1; i >= 0; i--) {
+          var word = num.words[i];
+          for (var j = start - 1; j >= 0; j--) {
+            var bit = word >> j & 1;
+            if (res !== wnd[0]) {
+              res = this.sqr(res);
+            }
+            if (bit === 0 && current === 0) {
+              currentLen = 0;
+              continue;
+            }
+            current <<= 1;
+            current |= bit;
+            currentLen++;
+            if (currentLen !== windowSize && (i !== 0 || j !== 0)) continue;
+            res = this.mul(res, wnd[current]);
+            currentLen = 0;
+            current = 0;
+          }
+          start = 26;
+        }
+        return res;
+      };
+      Red.prototype.convertTo = function convertTo(num) {
+        var r = num.umod(this.m);
+        return r === num ? r.clone() : r;
+      };
+      Red.prototype.convertFrom = function convertFrom(num) {
+        var res = num.clone();
+        res.red = null;
+        return res;
+      };
+      BN.mont = function mont(num) {
+        return new Mont(num);
+      };
+      function Mont(m) {
+        Red.call(this, m);
+        this.shift = this.m.bitLength();
+        if (this.shift % 26 !== 0) {
+          this.shift += 26 - this.shift % 26;
+        }
+        this.r = new BN(1).iushln(this.shift);
+        this.r2 = this.imod(this.r.sqr());
+        this.rinv = this.r._invmp(this.m);
+        this.minv = this.rinv.mul(this.r).isubn(1).div(this.m);
+        this.minv = this.minv.umod(this.r);
+        this.minv = this.r.sub(this.minv);
+      }
+      inherits(Mont, Red);
+      Mont.prototype.convertTo = function convertTo(num) {
+        return this.imod(num.ushln(this.shift));
+      };
+      Mont.prototype.convertFrom = function convertFrom(num) {
+        var r = this.imod(num.mul(this.rinv));
+        r.red = null;
+        return r;
+      };
+      Mont.prototype.imul = function imul(a, b) {
+        if (a.isZero() || b.isZero()) {
+          a.words[0] = 0;
+          a.length = 1;
+          return a;
+        }
+        var t = a.imul(b);
+        var c = t.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m);
+        var u = t.isub(c).iushrn(this.shift);
+        var res = u;
+        if (u.cmp(this.m) >= 0) {
+          res = u.isub(this.m);
+        } else if (u.cmpn(0) < 0) {
+          res = u.iadd(this.m);
+        }
+        return res._forceRed(this);
+      };
+      Mont.prototype.mul = function mul(a, b) {
+        if (a.isZero() || b.isZero()) return new BN(0)._forceRed(this);
+        var t = a.mul(b);
+        var c = t.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m);
+        var u = t.isub(c).iushrn(this.shift);
+        var res = u;
+        if (u.cmp(this.m) >= 0) {
+          res = u.isub(this.m);
+        } else if (u.cmpn(0) < 0) {
+          res = u.iadd(this.m);
+        }
+        return res._forceRed(this);
+      };
+      Mont.prototype.invm = function invm(a) {
+        var res = this.imod(a._invmp(this.m).mul(this.r2));
+        return res._forceRed(this);
+      };
+    })(typeof module2 === "undefined" || module2, exports2);
   }
 });
 
-// node_modules/twitter-api-v2/dist/cjs/index.js
-var require_cjs = __commonJS({
-  "node_modules/twitter-api-v2/dist/cjs/index.js"(exports2) {
+// node_modules/inherits/inherits_browser.js
+var require_inherits_browser = __commonJS({
+  "node_modules/inherits/inherits_browser.js"(exports2, module2) {
+    "use strict";
+    if (typeof Object.create === "function") {
+      module2.exports = function inherits(ctor, superCtor) {
+        if (superCtor) {
+          ctor.super_ = superCtor;
+          ctor.prototype = Object.create(superCtor.prototype, {
+            constructor: {
+              value: ctor,
+              enumerable: false,
+              writable: true,
+              configurable: true
+            }
+          });
+        }
+      };
+    } else {
+      module2.exports = function inherits(ctor, superCtor) {
+        if (superCtor) {
+          ctor.super_ = superCtor;
+          var TempCtor = function() {
+          };
+          TempCtor.prototype = superCtor.prototype;
+          ctor.prototype = new TempCtor();
+          ctor.prototype.constructor = ctor;
+        }
+      };
+    }
+  }
+});
+
+// node_modules/inherits/inherits.js
+var require_inherits = __commonJS({
+  "node_modules/inherits/inherits.js"(exports2, module2) {
+    "use strict";
+    try {
+      util = require("util");
+      if (typeof util.inherits !== "function") throw "";
+      module2.exports = util.inherits;
+    } catch (e) {
+      module2.exports = require_inherits_browser();
+    }
+    var util;
+  }
+});
+
+// node_modules/safer-buffer/safer.js
+var require_safer = __commonJS({
+  "node_modules/safer-buffer/safer.js"(exports2, module2) {
+    "use strict";
+    var buffer = require("buffer");
+    var Buffer2 = buffer.Buffer;
+    var safer = {};
+    var key;
+    for (key in buffer) {
+      if (!buffer.hasOwnProperty(key)) continue;
+      if (key === "SlowBuffer" || key === "Buffer") continue;
+      safer[key] = buffer[key];
+    }
+    var Safer = safer.Buffer = {};
+    for (key in Buffer2) {
+      if (!Buffer2.hasOwnProperty(key)) continue;
+      if (key === "allocUnsafe" || key === "allocUnsafeSlow") continue;
+      Safer[key] = Buffer2[key];
+    }
+    safer.Buffer.prototype = Buffer2.prototype;
+    if (!Safer.from || Safer.from === Uint8Array.from) {
+      Safer.from = function(value, encodingOrOffset, length) {
+        if (typeof value === "number") {
+          throw new TypeError('The "value" argument must not be of type number. Received type ' + typeof value);
+        }
+        if (value && typeof value.length === "undefined") {
+          throw new TypeError("The first argument must be one of type string, Buffer, ArrayBuffer, Array, or Array-like Object. Received type " + typeof value);
+        }
+        return Buffer2(value, encodingOrOffset, length);
+      };
+    }
+    if (!Safer.alloc) {
+      Safer.alloc = function(size, fill, encoding) {
+        if (typeof size !== "number") {
+          throw new TypeError('The "size" argument must be of type number. Received type ' + typeof size);
+        }
+        if (size < 0 || size >= 2 * (1 << 30)) {
+          throw new RangeError('The value "' + size + '" is invalid for option "size"');
+        }
+        var buf = Buffer2(size);
+        if (!fill || fill.length === 0) {
+          buf.fill(0);
+        } else if (typeof encoding === "string") {
+          buf.fill(fill, encoding);
+        } else {
+          buf.fill(fill);
+        }
+        return buf;
+      };
+    }
+    if (!safer.kStringMaxLength) {
+      try {
+        safer.kStringMaxLength = process.binding("buffer").kStringMaxLength;
+      } catch (e) {
+      }
+    }
+    if (!safer.constants) {
+      safer.constants = {
+        MAX_LENGTH: safer.kMaxLength
+      };
+      if (safer.kStringMaxLength) {
+        safer.constants.MAX_STRING_LENGTH = safer.kStringMaxLength;
+      }
+    }
+    module2.exports = safer;
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/base/reporter.js
+var require_reporter = __commonJS({
+  "node_modules/asn1.js/lib/asn1/base/reporter.js"(exports2) {
+    "use strict";
+    var inherits = require_inherits();
+    function Reporter(options) {
+      this._reporterState = {
+        obj: null,
+        path: [],
+        options: options || {},
+        errors: []
+      };
+    }
+    exports2.Reporter = Reporter;
+    Reporter.prototype.isError = function isError(obj) {
+      return obj instanceof ReporterError;
+    };
+    Reporter.prototype.save = function save() {
+      const state = this._reporterState;
+      return { obj: state.obj, pathLen: state.path.length };
+    };
+    Reporter.prototype.restore = function restore(data) {
+      const state = this._reporterState;
+      state.obj = data.obj;
+      state.path = state.path.slice(0, data.pathLen);
+    };
+    Reporter.prototype.enterKey = function enterKey(key) {
+      return this._reporterState.path.push(key);
+    };
+    Reporter.prototype.exitKey = function exitKey(index) {
+      const state = this._reporterState;
+      state.path = state.path.slice(0, index - 1);
+    };
+    Reporter.prototype.leaveKey = function leaveKey(index, key, value) {
+      const state = this._reporterState;
+      this.exitKey(index);
+      if (state.obj !== null)
+        state.obj[key] = value;
+    };
+    Reporter.prototype.path = function path() {
+      return this._reporterState.path.join("/");
+    };
+    Reporter.prototype.enterObject = function enterObject() {
+      const state = this._reporterState;
+      const prev = state.obj;
+      state.obj = {};
+      return prev;
+    };
+    Reporter.prototype.leaveObject = function leaveObject(prev) {
+      const state = this._reporterState;
+      const now = state.obj;
+      state.obj = prev;
+      return now;
+    };
+    Reporter.prototype.error = function error(msg) {
+      let err;
+      const state = this._reporterState;
+      const inherited = msg instanceof ReporterError;
+      if (inherited) {
+        err = msg;
+      } else {
+        err = new ReporterError(state.path.map(function(elem) {
+          return "[" + JSON.stringify(elem) + "]";
+        }).join(""), msg.message || msg, msg.stack);
+      }
+      if (!state.options.partial)
+        throw err;
+      if (!inherited)
+        state.errors.push(err);
+      return err;
+    };
+    Reporter.prototype.wrapResult = function wrapResult(result) {
+      const state = this._reporterState;
+      if (!state.options.partial)
+        return result;
+      return {
+        result: this.isError(result) ? null : result,
+        errors: state.errors
+      };
+    };
+    function ReporterError(path, msg) {
+      this.path = path;
+      this.rethrow(msg);
+    }
+    inherits(ReporterError, Error);
+    ReporterError.prototype.rethrow = function rethrow(msg) {
+      this.message = msg + " at: " + (this.path || "(shallow)");
+      if (Error.captureStackTrace)
+        Error.captureStackTrace(this, ReporterError);
+      if (!this.stack) {
+        try {
+          throw new Error(this.message);
+        } catch (e) {
+          this.stack = e.stack;
+        }
+      }
+      return this;
+    };
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/base/buffer.js
+var require_buffer = __commonJS({
+  "node_modules/asn1.js/lib/asn1/base/buffer.js"(exports2) {
+    "use strict";
+    var inherits = require_inherits();
+    var Reporter = require_reporter().Reporter;
+    var Buffer2 = require_safer().Buffer;
+    function DecoderBuffer(base, options) {
+      Reporter.call(this, options);
+      if (!Buffer2.isBuffer(base)) {
+        this.error("Input not Buffer");
+        return;
+      }
+      this.base = base;
+      this.offset = 0;
+      this.length = base.length;
+    }
+    inherits(DecoderBuffer, Reporter);
+    exports2.DecoderBuffer = DecoderBuffer;
+    DecoderBuffer.isDecoderBuffer = function isDecoderBuffer(data) {
+      if (data instanceof DecoderBuffer) {
+        return true;
+      }
+      const isCompatible = typeof data === "object" && Buffer2.isBuffer(data.base) && data.constructor.name === "DecoderBuffer" && typeof data.offset === "number" && typeof data.length === "number" && typeof data.save === "function" && typeof data.restore === "function" && typeof data.isEmpty === "function" && typeof data.readUInt8 === "function" && typeof data.skip === "function" && typeof data.raw === "function";
+      return isCompatible;
+    };
+    DecoderBuffer.prototype.save = function save() {
+      return { offset: this.offset, reporter: Reporter.prototype.save.call(this) };
+    };
+    DecoderBuffer.prototype.restore = function restore(save) {
+      const res = new DecoderBuffer(this.base);
+      res.offset = save.offset;
+      res.length = this.offset;
+      this.offset = save.offset;
+      Reporter.prototype.restore.call(this, save.reporter);
+      return res;
+    };
+    DecoderBuffer.prototype.isEmpty = function isEmpty() {
+      return this.offset === this.length;
+    };
+    DecoderBuffer.prototype.readUInt8 = function readUInt8(fail) {
+      if (this.offset + 1 <= this.length)
+        return this.base.readUInt8(this.offset++, true);
+      else
+        return this.error(fail || "DecoderBuffer overrun");
+    };
+    DecoderBuffer.prototype.skip = function skip(bytes, fail) {
+      if (!(this.offset + bytes <= this.length))
+        return this.error(fail || "DecoderBuffer overrun");
+      const res = new DecoderBuffer(this.base);
+      res._reporterState = this._reporterState;
+      res.offset = this.offset;
+      res.length = this.offset + bytes;
+      this.offset += bytes;
+      return res;
+    };
+    DecoderBuffer.prototype.raw = function raw(save) {
+      return this.base.slice(save ? save.offset : this.offset, this.length);
+    };
+    function EncoderBuffer(value, reporter) {
+      if (Array.isArray(value)) {
+        this.length = 0;
+        this.value = value.map(function(item) {
+          if (!EncoderBuffer.isEncoderBuffer(item))
+            item = new EncoderBuffer(item, reporter);
+          this.length += item.length;
+          return item;
+        }, this);
+      } else if (typeof value === "number") {
+        if (!(0 <= value && value <= 255))
+          return reporter.error("non-byte EncoderBuffer value");
+        this.value = value;
+        this.length = 1;
+      } else if (typeof value === "string") {
+        this.value = value;
+        this.length = Buffer2.byteLength(value);
+      } else if (Buffer2.isBuffer(value)) {
+        this.value = value;
+        this.length = value.length;
+      } else {
+        return reporter.error("Unsupported type: " + typeof value);
+      }
+    }
+    exports2.EncoderBuffer = EncoderBuffer;
+    EncoderBuffer.isEncoderBuffer = function isEncoderBuffer(data) {
+      if (data instanceof EncoderBuffer) {
+        return true;
+      }
+      const isCompatible = typeof data === "object" && data.constructor.name === "EncoderBuffer" && typeof data.length === "number" && typeof data.join === "function";
+      return isCompatible;
+    };
+    EncoderBuffer.prototype.join = function join(out, offset) {
+      if (!out)
+        out = Buffer2.alloc(this.length);
+      if (!offset)
+        offset = 0;
+      if (this.length === 0)
+        return out;
+      if (Array.isArray(this.value)) {
+        this.value.forEach(function(item) {
+          item.join(out, offset);
+          offset += item.length;
+        });
+      } else {
+        if (typeof this.value === "number")
+          out[offset] = this.value;
+        else if (typeof this.value === "string")
+          out.write(this.value, offset);
+        else if (Buffer2.isBuffer(this.value))
+          this.value.copy(out, offset);
+        offset += this.length;
+      }
+      return out;
+    };
+  }
+});
+
+// node_modules/minimalistic-assert/index.js
+var require_minimalistic_assert = __commonJS({
+  "node_modules/minimalistic-assert/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = assert;
+    function assert(val, msg) {
+      if (!val)
+        throw new Error(msg || "Assertion failed");
+    }
+    assert.equal = function assertEqual(l, r, msg) {
+      if (l != r)
+        throw new Error(msg || "Assertion failed: " + l + " != " + r);
+    };
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/base/node.js
+var require_node = __commonJS({
+  "node_modules/asn1.js/lib/asn1/base/node.js"(exports2, module2) {
+    "use strict";
+    var Reporter = require_reporter().Reporter;
+    var EncoderBuffer = require_buffer().EncoderBuffer;
+    var DecoderBuffer = require_buffer().DecoderBuffer;
+    var assert = require_minimalistic_assert();
+    var tags = [
+      "seq",
+      "seqof",
+      "set",
+      "setof",
+      "objid",
+      "bool",
+      "gentime",
+      "utctime",
+      "null_",
+      "enum",
+      "int",
+      "objDesc",
+      "bitstr",
+      "bmpstr",
+      "charstr",
+      "genstr",
+      "graphstr",
+      "ia5str",
+      "iso646str",
+      "numstr",
+      "octstr",
+      "printstr",
+      "t61str",
+      "unistr",
+      "utf8str",
+      "videostr"
+    ];
+    var methods = [
+      "key",
+      "obj",
+      "use",
+      "optional",
+      "explicit",
+      "implicit",
+      "def",
+      "choice",
+      "any",
+      "contains"
+    ].concat(tags);
+    var overrided = [
+      "_peekTag",
+      "_decodeTag",
+      "_use",
+      "_decodeStr",
+      "_decodeObjid",
+      "_decodeTime",
+      "_decodeNull",
+      "_decodeInt",
+      "_decodeBool",
+      "_decodeList",
+      "_encodeComposite",
+      "_encodeStr",
+      "_encodeObjid",
+      "_encodeTime",
+      "_encodeNull",
+      "_encodeInt",
+      "_encodeBool"
+    ];
+    function Node(enc, parent, name) {
+      const state = {};
+      this._baseState = state;
+      state.name = name;
+      state.enc = enc;
+      state.parent = parent || null;
+      state.children = null;
+      state.tag = null;
+      state.args = null;
+      state.reverseArgs = null;
+      state.choice = null;
+      state.optional = false;
+      state.any = false;
+      state.obj = false;
+      state.use = null;
+      state.useDecoder = null;
+      state.key = null;
+      state["default"] = null;
+      state.explicit = null;
+      state.implicit = null;
+      state.contains = null;
+      if (!state.parent) {
+        state.children = [];
+        this._wrap();
+      }
+    }
+    module2.exports = Node;
+    var stateProps = [
+      "enc",
+      "parent",
+      "children",
+      "tag",
+      "args",
+      "reverseArgs",
+      "choice",
+      "optional",
+      "any",
+      "obj",
+      "use",
+      "alteredUse",
+      "key",
+      "default",
+      "explicit",
+      "implicit",
+      "contains"
+    ];
+    Node.prototype.clone = function clone() {
+      const state = this._baseState;
+      const cstate = {};
+      stateProps.forEach(function(prop) {
+        cstate[prop] = state[prop];
+      });
+      const res = new this.constructor(cstate.parent);
+      res._baseState = cstate;
+      return res;
+    };
+    Node.prototype._wrap = function wrap() {
+      const state = this._baseState;
+      methods.forEach(function(method) {
+        this[method] = function _wrappedMethod() {
+          const clone = new this.constructor(this);
+          state.children.push(clone);
+          return clone[method].apply(clone, arguments);
+        };
+      }, this);
+    };
+    Node.prototype._init = function init(body) {
+      const state = this._baseState;
+      assert(state.parent === null);
+      body.call(this);
+      state.children = state.children.filter(function(child) {
+        return child._baseState.parent === this;
+      }, this);
+      assert.equal(state.children.length, 1, "Root node can have only one child");
+    };
+    Node.prototype._useArgs = function useArgs(args) {
+      const state = this._baseState;
+      const children = args.filter(function(arg) {
+        return arg instanceof this.constructor;
+      }, this);
+      args = args.filter(function(arg) {
+        return !(arg instanceof this.constructor);
+      }, this);
+      if (children.length !== 0) {
+        assert(state.children === null);
+        state.children = children;
+        children.forEach(function(child) {
+          child._baseState.parent = this;
+        }, this);
+      }
+      if (args.length !== 0) {
+        assert(state.args === null);
+        state.args = args;
+        state.reverseArgs = args.map(function(arg) {
+          if (typeof arg !== "object" || arg.constructor !== Object)
+            return arg;
+          const res = {};
+          Object.keys(arg).forEach(function(key) {
+            if (key == (key | 0))
+              key |= 0;
+            const value = arg[key];
+            res[value] = key;
+          });
+          return res;
+        });
+      }
+    };
+    overrided.forEach(function(method) {
+      Node.prototype[method] = function _overrided() {
+        const state = this._baseState;
+        throw new Error(method + " not implemented for encoding: " + state.enc);
+      };
+    });
+    tags.forEach(function(tag) {
+      Node.prototype[tag] = function _tagMethod() {
+        const state = this._baseState;
+        const args = Array.prototype.slice.call(arguments);
+        assert(state.tag === null);
+        state.tag = tag;
+        this._useArgs(args);
+        return this;
+      };
+    });
+    Node.prototype.use = function use(item) {
+      assert(item);
+      const state = this._baseState;
+      assert(state.use === null);
+      state.use = item;
+      return this;
+    };
+    Node.prototype.optional = function optional() {
+      const state = this._baseState;
+      state.optional = true;
+      return this;
+    };
+    Node.prototype.def = function def(val) {
+      const state = this._baseState;
+      assert(state["default"] === null);
+      state["default"] = val;
+      state.optional = true;
+      return this;
+    };
+    Node.prototype.explicit = function explicit(num) {
+      const state = this._baseState;
+      assert(state.explicit === null && state.implicit === null);
+      state.explicit = num;
+      return this;
+    };
+    Node.prototype.implicit = function implicit(num) {
+      const state = this._baseState;
+      assert(state.explicit === null && state.implicit === null);
+      state.implicit = num;
+      return this;
+    };
+    Node.prototype.obj = function obj() {
+      const state = this._baseState;
+      const args = Array.prototype.slice.call(arguments);
+      state.obj = true;
+      if (args.length !== 0)
+        this._useArgs(args);
+      return this;
+    };
+    Node.prototype.key = function key(newKey) {
+      const state = this._baseState;
+      assert(state.key === null);
+      state.key = newKey;
+      return this;
+    };
+    Node.prototype.any = function any() {
+      const state = this._baseState;
+      state.any = true;
+      return this;
+    };
+    Node.prototype.choice = function choice(obj) {
+      const state = this._baseState;
+      assert(state.choice === null);
+      state.choice = obj;
+      this._useArgs(Object.keys(obj).map(function(key) {
+        return obj[key];
+      }));
+      return this;
+    };
+    Node.prototype.contains = function contains(item) {
+      const state = this._baseState;
+      assert(state.use === null);
+      state.contains = item;
+      return this;
+    };
+    Node.prototype._decode = function decode(input, options) {
+      const state = this._baseState;
+      if (state.parent === null)
+        return input.wrapResult(state.children[0]._decode(input, options));
+      let result = state["default"];
+      let present = true;
+      let prevKey = null;
+      if (state.key !== null)
+        prevKey = input.enterKey(state.key);
+      if (state.optional) {
+        let tag = null;
+        if (state.explicit !== null)
+          tag = state.explicit;
+        else if (state.implicit !== null)
+          tag = state.implicit;
+        else if (state.tag !== null)
+          tag = state.tag;
+        if (tag === null && !state.any) {
+          const save = input.save();
+          try {
+            if (state.choice === null)
+              this._decodeGeneric(state.tag, input, options);
+            else
+              this._decodeChoice(input, options);
+            present = true;
+          } catch (e) {
+            present = false;
+          }
+          input.restore(save);
+        } else {
+          present = this._peekTag(input, tag, state.any);
+          if (input.isError(present))
+            return present;
+        }
+      }
+      let prevObj;
+      if (state.obj && present)
+        prevObj = input.enterObject();
+      if (present) {
+        if (state.explicit !== null) {
+          const explicit = this._decodeTag(input, state.explicit);
+          if (input.isError(explicit))
+            return explicit;
+          input = explicit;
+        }
+        const start = input.offset;
+        if (state.use === null && state.choice === null) {
+          let save;
+          if (state.any)
+            save = input.save();
+          const body = this._decodeTag(
+            input,
+            state.implicit !== null ? state.implicit : state.tag,
+            state.any
+          );
+          if (input.isError(body))
+            return body;
+          if (state.any)
+            result = input.raw(save);
+          else
+            input = body;
+        }
+        if (options && options.track && state.tag !== null)
+          options.track(input.path(), start, input.length, "tagged");
+        if (options && options.track && state.tag !== null)
+          options.track(input.path(), input.offset, input.length, "content");
+        if (state.any) {
+        } else if (state.choice === null) {
+          result = this._decodeGeneric(state.tag, input, options);
+        } else {
+          result = this._decodeChoice(input, options);
+        }
+        if (input.isError(result))
+          return result;
+        if (!state.any && state.choice === null && state.children !== null) {
+          state.children.forEach(function decodeChildren(child) {
+            child._decode(input, options);
+          });
+        }
+        if (state.contains && (state.tag === "octstr" || state.tag === "bitstr")) {
+          const data = new DecoderBuffer(result);
+          result = this._getUse(state.contains, input._reporterState.obj)._decode(data, options);
+        }
+      }
+      if (state.obj && present)
+        result = input.leaveObject(prevObj);
+      if (state.key !== null && (result !== null || present === true))
+        input.leaveKey(prevKey, state.key, result);
+      else if (prevKey !== null)
+        input.exitKey(prevKey);
+      return result;
+    };
+    Node.prototype._decodeGeneric = function decodeGeneric(tag, input, options) {
+      const state = this._baseState;
+      if (tag === "seq" || tag === "set")
+        return null;
+      if (tag === "seqof" || tag === "setof")
+        return this._decodeList(input, tag, state.args[0], options);
+      else if (/str$/.test(tag))
+        return this._decodeStr(input, tag, options);
+      else if (tag === "objid" && state.args)
+        return this._decodeObjid(input, state.args[0], state.args[1], options);
+      else if (tag === "objid")
+        return this._decodeObjid(input, null, null, options);
+      else if (tag === "gentime" || tag === "utctime")
+        return this._decodeTime(input, tag, options);
+      else if (tag === "null_")
+        return this._decodeNull(input, options);
+      else if (tag === "bool")
+        return this._decodeBool(input, options);
+      else if (tag === "objDesc")
+        return this._decodeStr(input, tag, options);
+      else if (tag === "int" || tag === "enum")
+        return this._decodeInt(input, state.args && state.args[0], options);
+      if (state.use !== null) {
+        return this._getUse(state.use, input._reporterState.obj)._decode(input, options);
+      } else {
+        return input.error("unknown tag: " + tag);
+      }
+    };
+    Node.prototype._getUse = function _getUse(entity, obj) {
+      const state = this._baseState;
+      state.useDecoder = this._use(entity, obj);
+      assert(state.useDecoder._baseState.parent === null);
+      state.useDecoder = state.useDecoder._baseState.children[0];
+      if (state.implicit !== state.useDecoder._baseState.implicit) {
+        state.useDecoder = state.useDecoder.clone();
+        state.useDecoder._baseState.implicit = state.implicit;
+      }
+      return state.useDecoder;
+    };
+    Node.prototype._decodeChoice = function decodeChoice(input, options) {
+      const state = this._baseState;
+      let result = null;
+      let match = false;
+      Object.keys(state.choice).some(function(key) {
+        const save = input.save();
+        const node = state.choice[key];
+        try {
+          const value = node._decode(input, options);
+          if (input.isError(value))
+            return false;
+          result = { type: key, value };
+          match = true;
+        } catch (e) {
+          input.restore(save);
+          return false;
+        }
+        return true;
+      }, this);
+      if (!match)
+        return input.error("Choice not matched");
+      return result;
+    };
+    Node.prototype._createEncoderBuffer = function createEncoderBuffer(data) {
+      return new EncoderBuffer(data, this.reporter);
+    };
+    Node.prototype._encode = function encode(data, reporter, parent) {
+      const state = this._baseState;
+      if (state["default"] !== null && state["default"] === data)
+        return;
+      const result = this._encodeValue(data, reporter, parent);
+      if (result === void 0)
+        return;
+      if (this._skipDefault(result, reporter, parent))
+        return;
+      return result;
+    };
+    Node.prototype._encodeValue = function encode(data, reporter, parent) {
+      const state = this._baseState;
+      if (state.parent === null)
+        return state.children[0]._encode(data, reporter || new Reporter());
+      let result = null;
+      this.reporter = reporter;
+      if (state.optional && data === void 0) {
+        if (state["default"] !== null)
+          data = state["default"];
+        else
+          return;
+      }
+      let content = null;
+      let primitive = false;
+      if (state.any) {
+        result = this._createEncoderBuffer(data);
+      } else if (state.choice) {
+        result = this._encodeChoice(data, reporter);
+      } else if (state.contains) {
+        content = this._getUse(state.contains, parent)._encode(data, reporter);
+        primitive = true;
+      } else if (state.children) {
+        content = state.children.map(function(child) {
+          if (child._baseState.tag === "null_")
+            return child._encode(null, reporter, data);
+          if (child._baseState.key === null)
+            return reporter.error("Child should have a key");
+          const prevKey = reporter.enterKey(child._baseState.key);
+          if (typeof data !== "object")
+            return reporter.error("Child expected, but input is not object");
+          const res = child._encode(data[child._baseState.key], reporter, data);
+          reporter.leaveKey(prevKey);
+          return res;
+        }, this).filter(function(child) {
+          return child;
+        });
+        content = this._createEncoderBuffer(content);
+      } else {
+        if (state.tag === "seqof" || state.tag === "setof") {
+          if (!(state.args && state.args.length === 1))
+            return reporter.error("Too many args for : " + state.tag);
+          if (!Array.isArray(data))
+            return reporter.error("seqof/setof, but data is not Array");
+          const child = this.clone();
+          child._baseState.implicit = null;
+          content = this._createEncoderBuffer(data.map(function(item) {
+            const state2 = this._baseState;
+            return this._getUse(state2.args[0], data)._encode(item, reporter);
+          }, child));
+        } else if (state.use !== null) {
+          result = this._getUse(state.use, parent)._encode(data, reporter);
+        } else {
+          content = this._encodePrimitive(state.tag, data);
+          primitive = true;
+        }
+      }
+      if (!state.any && state.choice === null) {
+        const tag = state.implicit !== null ? state.implicit : state.tag;
+        const cls = state.implicit === null ? "universal" : "context";
+        if (tag === null) {
+          if (state.use === null)
+            reporter.error("Tag could be omitted only for .use()");
+        } else {
+          if (state.use === null)
+            result = this._encodeComposite(tag, primitive, cls, content);
+        }
+      }
+      if (state.explicit !== null)
+        result = this._encodeComposite(state.explicit, false, "context", result);
+      return result;
+    };
+    Node.prototype._encodeChoice = function encodeChoice(data, reporter) {
+      const state = this._baseState;
+      const node = state.choice[data.type];
+      if (!node) {
+        assert(
+          false,
+          data.type + " not found in " + JSON.stringify(Object.keys(state.choice))
+        );
+      }
+      return node._encode(data.value, reporter);
+    };
+    Node.prototype._encodePrimitive = function encodePrimitive(tag, data) {
+      const state = this._baseState;
+      if (/str$/.test(tag))
+        return this._encodeStr(data, tag);
+      else if (tag === "objid" && state.args)
+        return this._encodeObjid(data, state.reverseArgs[0], state.args[1]);
+      else if (tag === "objid")
+        return this._encodeObjid(data, null, null);
+      else if (tag === "gentime" || tag === "utctime")
+        return this._encodeTime(data, tag);
+      else if (tag === "null_")
+        return this._encodeNull();
+      else if (tag === "int" || tag === "enum")
+        return this._encodeInt(data, state.args && state.reverseArgs[0]);
+      else if (tag === "bool")
+        return this._encodeBool(data);
+      else if (tag === "objDesc")
+        return this._encodeStr(data, tag);
+      else
+        throw new Error("Unsupported tag: " + tag);
+    };
+    Node.prototype._isNumstr = function isNumstr(str) {
+      return /^[0-9 ]*$/.test(str);
+    };
+    Node.prototype._isPrintstr = function isPrintstr(str) {
+      return /^[A-Za-z0-9 '()+,-./:=?]*$/.test(str);
+    };
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/constants/der.js
+var require_der = __commonJS({
+  "node_modules/asn1.js/lib/asn1/constants/der.js"(exports2) {
+    "use strict";
+    function reverse(map) {
+      const res = {};
+      Object.keys(map).forEach(function(key) {
+        if ((key | 0) == key)
+          key = key | 0;
+        const value = map[key];
+        res[value] = key;
+      });
+      return res;
+    }
+    exports2.tagClass = {
+      0: "universal",
+      1: "application",
+      2: "context",
+      3: "private"
+    };
+    exports2.tagClassByName = reverse(exports2.tagClass);
+    exports2.tag = {
+      0: "end",
+      1: "bool",
+      2: "int",
+      3: "bitstr",
+      4: "octstr",
+      5: "null_",
+      6: "objid",
+      7: "objDesc",
+      8: "external",
+      9: "real",
+      10: "enum",
+      11: "embed",
+      12: "utf8str",
+      13: "relativeOid",
+      16: "seq",
+      17: "set",
+      18: "numstr",
+      19: "printstr",
+      20: "t61str",
+      21: "videostr",
+      22: "ia5str",
+      23: "utctime",
+      24: "gentime",
+      25: "graphstr",
+      26: "iso646str",
+      27: "genstr",
+      28: "unistr",
+      29: "charstr",
+      30: "bmpstr"
+    };
+    exports2.tagByName = reverse(exports2.tag);
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/encoders/der.js
+var require_der2 = __commonJS({
+  "node_modules/asn1.js/lib/asn1/encoders/der.js"(exports2, module2) {
+    "use strict";
+    var inherits = require_inherits();
+    var Buffer2 = require_safer().Buffer;
+    var Node = require_node();
+    var der = require_der();
+    function DEREncoder(entity) {
+      this.enc = "der";
+      this.name = entity.name;
+      this.entity = entity;
+      this.tree = new DERNode();
+      this.tree._init(entity.body);
+    }
+    module2.exports = DEREncoder;
+    DEREncoder.prototype.encode = function encode(data, reporter) {
+      return this.tree._encode(data, reporter).join();
+    };
+    function DERNode(parent) {
+      Node.call(this, "der", parent);
+    }
+    inherits(DERNode, Node);
+    DERNode.prototype._encodeComposite = function encodeComposite(tag, primitive, cls, content) {
+      const encodedTag = encodeTag(tag, primitive, cls, this.reporter);
+      if (content.length < 128) {
+        const header2 = Buffer2.alloc(2);
+        header2[0] = encodedTag;
+        header2[1] = content.length;
+        return this._createEncoderBuffer([header2, content]);
+      }
+      let lenOctets = 1;
+      for (let i = content.length; i >= 256; i >>= 8)
+        lenOctets++;
+      const header = Buffer2.alloc(1 + 1 + lenOctets);
+      header[0] = encodedTag;
+      header[1] = 128 | lenOctets;
+      for (let i = 1 + lenOctets, j = content.length; j > 0; i--, j >>= 8)
+        header[i] = j & 255;
+      return this._createEncoderBuffer([header, content]);
+    };
+    DERNode.prototype._encodeStr = function encodeStr(str, tag) {
+      if (tag === "bitstr") {
+        return this._createEncoderBuffer([str.unused | 0, str.data]);
+      } else if (tag === "bmpstr") {
+        const buf = Buffer2.alloc(str.length * 2);
+        for (let i = 0; i < str.length; i++) {
+          buf.writeUInt16BE(str.charCodeAt(i), i * 2);
+        }
+        return this._createEncoderBuffer(buf);
+      } else if (tag === "numstr") {
+        if (!this._isNumstr(str)) {
+          return this.reporter.error("Encoding of string type: numstr supports only digits and space");
+        }
+        return this._createEncoderBuffer(str);
+      } else if (tag === "printstr") {
+        if (!this._isPrintstr(str)) {
+          return this.reporter.error("Encoding of string type: printstr supports only latin upper and lower case letters, digits, space, apostrophe, left and rigth parenthesis, plus sign, comma, hyphen, dot, slash, colon, equal sign, question mark");
+        }
+        return this._createEncoderBuffer(str);
+      } else if (/str$/.test(tag)) {
+        return this._createEncoderBuffer(str);
+      } else if (tag === "objDesc") {
+        return this._createEncoderBuffer(str);
+      } else {
+        return this.reporter.error("Encoding of string type: " + tag + " unsupported");
+      }
+    };
+    DERNode.prototype._encodeObjid = function encodeObjid(id, values, relative) {
+      if (typeof id === "string") {
+        if (!values)
+          return this.reporter.error("string objid given, but no values map found");
+        if (!values.hasOwnProperty(id))
+          return this.reporter.error("objid not found in values map");
+        id = values[id].split(/[\s.]+/g);
+        for (let i = 0; i < id.length; i++)
+          id[i] |= 0;
+      } else if (Array.isArray(id)) {
+        id = id.slice();
+        for (let i = 0; i < id.length; i++)
+          id[i] |= 0;
+      }
+      if (!Array.isArray(id)) {
+        return this.reporter.error("objid() should be either array or string, got: " + JSON.stringify(id));
+      }
+      if (!relative) {
+        if (id[1] >= 40)
+          return this.reporter.error("Second objid identifier OOB");
+        id.splice(0, 2, id[0] * 40 + id[1]);
+      }
+      let size = 0;
+      for (let i = 0; i < id.length; i++) {
+        let ident = id[i];
+        for (size++; ident >= 128; ident >>= 7)
+          size++;
+      }
+      const objid = Buffer2.alloc(size);
+      let offset = objid.length - 1;
+      for (let i = id.length - 1; i >= 0; i--) {
+        let ident = id[i];
+        objid[offset--] = ident & 127;
+        while ((ident >>= 7) > 0)
+          objid[offset--] = 128 | ident & 127;
+      }
+      return this._createEncoderBuffer(objid);
+    };
+    function two(num) {
+      if (num < 10)
+        return "0" + num;
+      else
+        return num;
+    }
+    DERNode.prototype._encodeTime = function encodeTime(time, tag) {
+      let str;
+      const date = new Date(time);
+      if (tag === "gentime") {
+        str = [
+          two(date.getUTCFullYear()),
+          two(date.getUTCMonth() + 1),
+          two(date.getUTCDate()),
+          two(date.getUTCHours()),
+          two(date.getUTCMinutes()),
+          two(date.getUTCSeconds()),
+          "Z"
+        ].join("");
+      } else if (tag === "utctime") {
+        str = [
+          two(date.getUTCFullYear() % 100),
+          two(date.getUTCMonth() + 1),
+          two(date.getUTCDate()),
+          two(date.getUTCHours()),
+          two(date.getUTCMinutes()),
+          two(date.getUTCSeconds()),
+          "Z"
+        ].join("");
+      } else {
+        this.reporter.error("Encoding " + tag + " time is not supported yet");
+      }
+      return this._encodeStr(str, "octstr");
+    };
+    DERNode.prototype._encodeNull = function encodeNull() {
+      return this._createEncoderBuffer("");
+    };
+    DERNode.prototype._encodeInt = function encodeInt(num, values) {
+      if (typeof num === "string") {
+        if (!values)
+          return this.reporter.error("String int or enum given, but no values map");
+        if (!values.hasOwnProperty(num)) {
+          return this.reporter.error("Values map doesn't contain: " + JSON.stringify(num));
+        }
+        num = values[num];
+      }
+      if (typeof num !== "number" && !Buffer2.isBuffer(num)) {
+        const numArray = num.toArray();
+        if (!num.sign && numArray[0] & 128) {
+          numArray.unshift(0);
+        }
+        num = Buffer2.from(numArray);
+      }
+      if (Buffer2.isBuffer(num)) {
+        let size2 = num.length;
+        if (num.length === 0)
+          size2++;
+        const out2 = Buffer2.alloc(size2);
+        num.copy(out2);
+        if (num.length === 0)
+          out2[0] = 0;
+        return this._createEncoderBuffer(out2);
+      }
+      if (num < 128)
+        return this._createEncoderBuffer(num);
+      if (num < 256)
+        return this._createEncoderBuffer([0, num]);
+      let size = 1;
+      for (let i = num; i >= 256; i >>= 8)
+        size++;
+      const out = new Array(size);
+      for (let i = out.length - 1; i >= 0; i--) {
+        out[i] = num & 255;
+        num >>= 8;
+      }
+      if (out[0] & 128) {
+        out.unshift(0);
+      }
+      return this._createEncoderBuffer(Buffer2.from(out));
+    };
+    DERNode.prototype._encodeBool = function encodeBool(value) {
+      return this._createEncoderBuffer(value ? 255 : 0);
+    };
+    DERNode.prototype._use = function use(entity, obj) {
+      if (typeof entity === "function")
+        entity = entity(obj);
+      return entity._getEncoder("der").tree;
+    };
+    DERNode.prototype._skipDefault = function skipDefault(dataBuffer, reporter, parent) {
+      const state = this._baseState;
+      let i;
+      if (state["default"] === null)
+        return false;
+      const data = dataBuffer.join();
+      if (state.defaultBuffer === void 0)
+        state.defaultBuffer = this._encodeValue(state["default"], reporter, parent).join();
+      if (data.length !== state.defaultBuffer.length)
+        return false;
+      for (i = 0; i < data.length; i++)
+        if (data[i] !== state.defaultBuffer[i])
+          return false;
+      return true;
+    };
+    function encodeTag(tag, primitive, cls, reporter) {
+      let res;
+      if (tag === "seqof")
+        tag = "seq";
+      else if (tag === "setof")
+        tag = "set";
+      if (der.tagByName.hasOwnProperty(tag))
+        res = der.tagByName[tag];
+      else if (typeof tag === "number" && (tag | 0) === tag)
+        res = tag;
+      else
+        return reporter.error("Unknown tag: " + tag);
+      if (res >= 31)
+        return reporter.error("Multi-octet tag encoding unsupported");
+      if (!primitive)
+        res |= 32;
+      res |= der.tagClassByName[cls || "universal"] << 6;
+      return res;
+    }
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/encoders/pem.js
+var require_pem = __commonJS({
+  "node_modules/asn1.js/lib/asn1/encoders/pem.js"(exports2, module2) {
+    "use strict";
+    var inherits = require_inherits();
+    var DEREncoder = require_der2();
+    function PEMEncoder(entity) {
+      DEREncoder.call(this, entity);
+      this.enc = "pem";
+    }
+    inherits(PEMEncoder, DEREncoder);
+    module2.exports = PEMEncoder;
+    PEMEncoder.prototype.encode = function encode(data, options) {
+      const buf = DEREncoder.prototype.encode.call(this, data);
+      const p = buf.toString("base64");
+      const out = ["-----BEGIN " + options.label + "-----"];
+      for (let i = 0; i < p.length; i += 64)
+        out.push(p.slice(i, i + 64));
+      out.push("-----END " + options.label + "-----");
+      return out.join("\n");
+    };
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/encoders/index.js
+var require_encoders = __commonJS({
+  "node_modules/asn1.js/lib/asn1/encoders/index.js"(exports2) {
+    "use strict";
+    var encoders = exports2;
+    encoders.der = require_der2();
+    encoders.pem = require_pem();
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/decoders/der.js
+var require_der3 = __commonJS({
+  "node_modules/asn1.js/lib/asn1/decoders/der.js"(exports2, module2) {
+    "use strict";
+    var inherits = require_inherits();
+    var bignum = require_bn();
+    var DecoderBuffer = require_buffer().DecoderBuffer;
+    var Node = require_node();
+    var der = require_der();
+    function DERDecoder(entity) {
+      this.enc = "der";
+      this.name = entity.name;
+      this.entity = entity;
+      this.tree = new DERNode();
+      this.tree._init(entity.body);
+    }
+    module2.exports = DERDecoder;
+    DERDecoder.prototype.decode = function decode(data, options) {
+      if (!DecoderBuffer.isDecoderBuffer(data)) {
+        data = new DecoderBuffer(data, options);
+      }
+      return this.tree._decode(data, options);
+    };
+    function DERNode(parent) {
+      Node.call(this, "der", parent);
+    }
+    inherits(DERNode, Node);
+    DERNode.prototype._peekTag = function peekTag(buffer, tag, any) {
+      if (buffer.isEmpty())
+        return false;
+      const state = buffer.save();
+      const decodedTag = derDecodeTag(buffer, 'Failed to peek tag: "' + tag + '"');
+      if (buffer.isError(decodedTag))
+        return decodedTag;
+      buffer.restore(state);
+      return decodedTag.tag === tag || decodedTag.tagStr === tag || decodedTag.tagStr + "of" === tag || any;
+    };
+    DERNode.prototype._decodeTag = function decodeTag(buffer, tag, any) {
+      const decodedTag = derDecodeTag(
+        buffer,
+        'Failed to decode tag of "' + tag + '"'
+      );
+      if (buffer.isError(decodedTag))
+        return decodedTag;
+      let len = derDecodeLen(
+        buffer,
+        decodedTag.primitive,
+        'Failed to get length of "' + tag + '"'
+      );
+      if (buffer.isError(len))
+        return len;
+      if (!any && decodedTag.tag !== tag && decodedTag.tagStr !== tag && decodedTag.tagStr + "of" !== tag) {
+        return buffer.error('Failed to match tag: "' + tag + '"');
+      }
+      if (decodedTag.primitive || len !== null)
+        return buffer.skip(len, 'Failed to match body of: "' + tag + '"');
+      const state = buffer.save();
+      const res = this._skipUntilEnd(
+        buffer,
+        'Failed to skip indefinite length body: "' + this.tag + '"'
+      );
+      if (buffer.isError(res))
+        return res;
+      len = buffer.offset - state.offset;
+      buffer.restore(state);
+      return buffer.skip(len, 'Failed to match body of: "' + tag + '"');
+    };
+    DERNode.prototype._skipUntilEnd = function skipUntilEnd(buffer, fail) {
+      for (; ; ) {
+        const tag = derDecodeTag(buffer, fail);
+        if (buffer.isError(tag))
+          return tag;
+        const len = derDecodeLen(buffer, tag.primitive, fail);
+        if (buffer.isError(len))
+          return len;
+        let res;
+        if (tag.primitive || len !== null)
+          res = buffer.skip(len);
+        else
+          res = this._skipUntilEnd(buffer, fail);
+        if (buffer.isError(res))
+          return res;
+        if (tag.tagStr === "end")
+          break;
+      }
+    };
+    DERNode.prototype._decodeList = function decodeList(buffer, tag, decoder2, options) {
+      const result = [];
+      while (!buffer.isEmpty()) {
+        const possibleEnd = this._peekTag(buffer, "end");
+        if (buffer.isError(possibleEnd))
+          return possibleEnd;
+        const res = decoder2.decode(buffer, "der", options);
+        if (buffer.isError(res) && possibleEnd)
+          break;
+        result.push(res);
+      }
+      return result;
+    };
+    DERNode.prototype._decodeStr = function decodeStr(buffer, tag) {
+      if (tag === "bitstr") {
+        const unused = buffer.readUInt8();
+        if (buffer.isError(unused))
+          return unused;
+        return { unused, data: buffer.raw() };
+      } else if (tag === "bmpstr") {
+        const raw = buffer.raw();
+        if (raw.length % 2 === 1)
+          return buffer.error("Decoding of string type: bmpstr length mismatch");
+        let str = "";
+        for (let i = 0; i < raw.length / 2; i++) {
+          str += String.fromCharCode(raw.readUInt16BE(i * 2));
+        }
+        return str;
+      } else if (tag === "numstr") {
+        const numstr = buffer.raw().toString("ascii");
+        if (!this._isNumstr(numstr)) {
+          return buffer.error("Decoding of string type: numstr unsupported characters");
+        }
+        return numstr;
+      } else if (tag === "octstr") {
+        return buffer.raw();
+      } else if (tag === "objDesc") {
+        return buffer.raw();
+      } else if (tag === "printstr") {
+        const printstr = buffer.raw().toString("ascii");
+        if (!this._isPrintstr(printstr)) {
+          return buffer.error("Decoding of string type: printstr unsupported characters");
+        }
+        return printstr;
+      } else if (/str$/.test(tag)) {
+        return buffer.raw().toString();
+      } else {
+        return buffer.error("Decoding of string type: " + tag + " unsupported");
+      }
+    };
+    DERNode.prototype._decodeObjid = function decodeObjid(buffer, values, relative) {
+      let result;
+      const identifiers = [];
+      let ident = 0;
+      let subident = 0;
+      while (!buffer.isEmpty()) {
+        subident = buffer.readUInt8();
+        ident <<= 7;
+        ident |= subident & 127;
+        if ((subident & 128) === 0) {
+          identifiers.push(ident);
+          ident = 0;
+        }
+      }
+      if (subident & 128)
+        identifiers.push(ident);
+      const first = identifiers[0] / 40 | 0;
+      const second = identifiers[0] % 40;
+      if (relative)
+        result = identifiers;
+      else
+        result = [first, second].concat(identifiers.slice(1));
+      if (values) {
+        let tmp = values[result.join(" ")];
+        if (tmp === void 0)
+          tmp = values[result.join(".")];
+        if (tmp !== void 0)
+          result = tmp;
+      }
+      return result;
+    };
+    DERNode.prototype._decodeTime = function decodeTime(buffer, tag) {
+      const str = buffer.raw().toString();
+      let year;
+      let mon;
+      let day;
+      let hour;
+      let min;
+      let sec;
+      if (tag === "gentime") {
+        year = str.slice(0, 4) | 0;
+        mon = str.slice(4, 6) | 0;
+        day = str.slice(6, 8) | 0;
+        hour = str.slice(8, 10) | 0;
+        min = str.slice(10, 12) | 0;
+        sec = str.slice(12, 14) | 0;
+      } else if (tag === "utctime") {
+        year = str.slice(0, 2) | 0;
+        mon = str.slice(2, 4) | 0;
+        day = str.slice(4, 6) | 0;
+        hour = str.slice(6, 8) | 0;
+        min = str.slice(8, 10) | 0;
+        sec = str.slice(10, 12) | 0;
+        if (year < 70)
+          year = 2e3 + year;
+        else
+          year = 1900 + year;
+      } else {
+        return buffer.error("Decoding " + tag + " time is not supported yet");
+      }
+      return Date.UTC(year, mon - 1, day, hour, min, sec, 0);
+    };
+    DERNode.prototype._decodeNull = function decodeNull() {
+      return null;
+    };
+    DERNode.prototype._decodeBool = function decodeBool(buffer) {
+      const res = buffer.readUInt8();
+      if (buffer.isError(res))
+        return res;
+      else
+        return res !== 0;
+    };
+    DERNode.prototype._decodeInt = function decodeInt(buffer, values) {
+      const raw = buffer.raw();
+      let res = new bignum(raw);
+      if (values)
+        res = values[res.toString(10)] || res;
+      return res;
+    };
+    DERNode.prototype._use = function use(entity, obj) {
+      if (typeof entity === "function")
+        entity = entity(obj);
+      return entity._getDecoder("der").tree;
+    };
+    function derDecodeTag(buf, fail) {
+      let tag = buf.readUInt8(fail);
+      if (buf.isError(tag))
+        return tag;
+      const cls = der.tagClass[tag >> 6];
+      const primitive = (tag & 32) === 0;
+      if ((tag & 31) === 31) {
+        let oct = tag;
+        tag = 0;
+        while ((oct & 128) === 128) {
+          oct = buf.readUInt8(fail);
+          if (buf.isError(oct))
+            return oct;
+          tag <<= 7;
+          tag |= oct & 127;
+        }
+      } else {
+        tag &= 31;
+      }
+      const tagStr = der.tag[tag];
+      return {
+        cls,
+        primitive,
+        tag,
+        tagStr
+      };
+    }
+    function derDecodeLen(buf, primitive, fail) {
+      let len = buf.readUInt8(fail);
+      if (buf.isError(len))
+        return len;
+      if (!primitive && len === 128)
+        return null;
+      if ((len & 128) === 0) {
+        return len;
+      }
+      const num = len & 127;
+      if (num > 4)
+        return buf.error("length octect is too long");
+      len = 0;
+      for (let i = 0; i < num; i++) {
+        len <<= 8;
+        const j = buf.readUInt8(fail);
+        if (buf.isError(j))
+          return j;
+        len |= j;
+      }
+      return len;
+    }
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/decoders/pem.js
+var require_pem2 = __commonJS({
+  "node_modules/asn1.js/lib/asn1/decoders/pem.js"(exports2, module2) {
+    "use strict";
+    var inherits = require_inherits();
+    var Buffer2 = require_safer().Buffer;
+    var DERDecoder = require_der3();
+    function PEMDecoder(entity) {
+      DERDecoder.call(this, entity);
+      this.enc = "pem";
+    }
+    inherits(PEMDecoder, DERDecoder);
+    module2.exports = PEMDecoder;
+    PEMDecoder.prototype.decode = function decode(data, options) {
+      const lines = data.toString().split(/[\r\n]+/g);
+      const label = options.label.toUpperCase();
+      const re = /^-----(BEGIN|END) ([^-]+)-----$/;
+      let start = -1;
+      let end = -1;
+      for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(re);
+        if (match === null)
+          continue;
+        if (match[2] !== label)
+          continue;
+        if (start === -1) {
+          if (match[1] !== "BEGIN")
+            break;
+          start = i;
+        } else {
+          if (match[1] !== "END")
+            break;
+          end = i;
+          break;
+        }
+      }
+      if (start === -1 || end === -1)
+        throw new Error("PEM section not found for: " + label);
+      const base64 = lines.slice(start + 1, end).join("");
+      base64.replace(/[^a-z0-9+/=]+/gi, "");
+      const input = Buffer2.from(base64, "base64");
+      return DERDecoder.prototype.decode.call(this, input, options);
+    };
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/decoders/index.js
+var require_decoders = __commonJS({
+  "node_modules/asn1.js/lib/asn1/decoders/index.js"(exports2) {
+    "use strict";
+    var decoders = exports2;
+    decoders.der = require_der3();
+    decoders.pem = require_pem2();
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/api.js
+var require_api = __commonJS({
+  "node_modules/asn1.js/lib/asn1/api.js"(exports2) {
+    "use strict";
+    var encoders = require_encoders();
+    var decoders = require_decoders();
+    var inherits = require_inherits();
+    var api = exports2;
+    api.define = function define(name, body) {
+      return new Entity(name, body);
+    };
+    function Entity(name, body) {
+      this.name = name;
+      this.body = body;
+      this.decoders = {};
+      this.encoders = {};
+    }
+    Entity.prototype._createNamed = function createNamed(Base) {
+      const name = this.name;
+      function Generated(entity) {
+        this._initNamed(entity, name);
+      }
+      inherits(Generated, Base);
+      Generated.prototype._initNamed = function _initNamed(entity, name2) {
+        Base.call(this, entity, name2);
+      };
+      return new Generated(this);
+    };
+    Entity.prototype._getDecoder = function _getDecoder(enc) {
+      enc = enc || "der";
+      if (!this.decoders.hasOwnProperty(enc))
+        this.decoders[enc] = this._createNamed(decoders[enc]);
+      return this.decoders[enc];
+    };
+    Entity.prototype.decode = function decode(data, enc, options) {
+      return this._getDecoder(enc).decode(data, options);
+    };
+    Entity.prototype._getEncoder = function _getEncoder(enc) {
+      enc = enc || "der";
+      if (!this.encoders.hasOwnProperty(enc))
+        this.encoders[enc] = this._createNamed(encoders[enc]);
+      return this.encoders[enc];
+    };
+    Entity.prototype.encode = function encode(data, enc, reporter) {
+      return this._getEncoder(enc).encode(data, reporter);
+    };
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/base/index.js
+var require_base = __commonJS({
+  "node_modules/asn1.js/lib/asn1/base/index.js"(exports2) {
+    "use strict";
+    var base = exports2;
+    base.Reporter = require_reporter().Reporter;
+    base.DecoderBuffer = require_buffer().DecoderBuffer;
+    base.EncoderBuffer = require_buffer().EncoderBuffer;
+    base.Node = require_node();
+  }
+});
+
+// node_modules/asn1.js/lib/asn1/constants/index.js
+var require_constants2 = __commonJS({
+  "node_modules/asn1.js/lib/asn1/constants/index.js"(exports2) {
+    "use strict";
+    var constants = exports2;
+    constants._reverse = function reverse(map) {
+      const res = {};
+      Object.keys(map).forEach(function(key) {
+        if ((key | 0) == key)
+          key = key | 0;
+        const value = map[key];
+        res[value] = key;
+      });
+      return res;
+    };
+    constants.der = require_der();
+  }
+});
+
+// node_modules/asn1.js/lib/asn1.js
+var require_asn1 = __commonJS({
+  "node_modules/asn1.js/lib/asn1.js"(exports2) {
+    "use strict";
+    var asn1 = exports2;
+    asn1.bignum = require_bn();
+    asn1.define = require_api().define;
+    asn1.base = require_base();
+    asn1.constants = require_constants2();
+    asn1.decoders = require_decoders();
+    asn1.encoders = require_encoders();
+  }
+});
+
+// node_modules/safe-buffer/index.js
+var require_safe_buffer = __commonJS({
+  "node_modules/safe-buffer/index.js"(exports2, module2) {
+    "use strict";
+    var buffer = require("buffer");
+    var Buffer2 = buffer.Buffer;
+    function copyProps(src, dst) {
+      for (var key in src) {
+        dst[key] = src[key];
+      }
+    }
+    if (Buffer2.from && Buffer2.alloc && Buffer2.allocUnsafe && Buffer2.allocUnsafeSlow) {
+      module2.exports = buffer;
+    } else {
+      copyProps(buffer, exports2);
+      exports2.Buffer = SafeBuffer;
+    }
+    function SafeBuffer(arg, encodingOrOffset, length) {
+      return Buffer2(arg, encodingOrOffset, length);
+    }
+    SafeBuffer.prototype = Object.create(Buffer2.prototype);
+    copyProps(Buffer2, SafeBuffer);
+    SafeBuffer.from = function(arg, encodingOrOffset, length) {
+      if (typeof arg === "number") {
+        throw new TypeError("Argument must not be a number");
+      }
+      return Buffer2(arg, encodingOrOffset, length);
+    };
+    SafeBuffer.alloc = function(size, fill, encoding) {
+      if (typeof size !== "number") {
+        throw new TypeError("Argument must be a number");
+      }
+      var buf = Buffer2(size);
+      if (fill !== void 0) {
+        if (typeof encoding === "string") {
+          buf.fill(fill, encoding);
+        } else {
+          buf.fill(fill);
+        }
+      } else {
+        buf.fill(0);
+      }
+      return buf;
+    };
+    SafeBuffer.allocUnsafe = function(size) {
+      if (typeof size !== "number") {
+        throw new TypeError("Argument must be a number");
+      }
+      return Buffer2(size);
+    };
+    SafeBuffer.allocUnsafeSlow = function(size) {
+      if (typeof size !== "number") {
+        throw new TypeError("Argument must be a number");
+      }
+      return buffer.SlowBuffer(size);
+    };
+  }
+});
+
+// node_modules/jws/lib/data-stream.js
+var require_data_stream = __commonJS({
+  "node_modules/jws/lib/data-stream.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require_safe_buffer().Buffer;
+    var Stream = require("stream");
+    var util = require("util");
+    function DataStream(data) {
+      this.buffer = null;
+      this.writable = true;
+      this.readable = true;
+      if (!data) {
+        this.buffer = Buffer2.alloc(0);
+        return this;
+      }
+      if (typeof data.pipe === "function") {
+        this.buffer = Buffer2.alloc(0);
+        data.pipe(this);
+        return this;
+      }
+      if (data.length || typeof data === "object") {
+        this.buffer = data;
+        this.writable = false;
+        process.nextTick(function() {
+          this.emit("end", data);
+          this.readable = false;
+          this.emit("close");
+        }.bind(this));
+        return this;
+      }
+      throw new TypeError("Unexpected data type (" + typeof data + ")");
+    }
+    util.inherits(DataStream, Stream);
+    DataStream.prototype.write = function write(data) {
+      this.buffer = Buffer2.concat([this.buffer, Buffer2.from(data)]);
+      this.emit("data", data);
+    };
+    DataStream.prototype.end = function end(data) {
+      if (data)
+        this.write(data);
+      this.emit("end", data);
+      this.emit("close");
+      this.writable = false;
+      this.readable = false;
+    };
+    module2.exports = DataStream;
+  }
+});
+
+// node_modules/ecdsa-sig-formatter/src/param-bytes-for-alg.js
+var require_param_bytes_for_alg = __commonJS({
+  "node_modules/ecdsa-sig-formatter/src/param-bytes-for-alg.js"(exports2, module2) {
+    "use strict";
+    function getParamSize(keySize) {
+      var result = (keySize / 8 | 0) + (keySize % 8 === 0 ? 0 : 1);
+      return result;
+    }
+    var paramBytesForAlg = {
+      ES256: getParamSize(256),
+      ES384: getParamSize(384),
+      ES512: getParamSize(521)
+    };
+    function getParamBytesForAlg(alg) {
+      var paramBytes = paramBytesForAlg[alg];
+      if (paramBytes) {
+        return paramBytes;
+      }
+      throw new Error('Unknown algorithm "' + alg + '"');
+    }
+    module2.exports = getParamBytesForAlg;
+  }
+});
+
+// node_modules/ecdsa-sig-formatter/src/ecdsa-sig-formatter.js
+var require_ecdsa_sig_formatter = __commonJS({
+  "node_modules/ecdsa-sig-formatter/src/ecdsa-sig-formatter.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require_safe_buffer().Buffer;
+    var getParamBytesForAlg = require_param_bytes_for_alg();
+    var MAX_OCTET = 128;
+    var CLASS_UNIVERSAL = 0;
+    var PRIMITIVE_BIT = 32;
+    var TAG_SEQ = 16;
+    var TAG_INT = 2;
+    var ENCODED_TAG_SEQ = TAG_SEQ | PRIMITIVE_BIT | CLASS_UNIVERSAL << 6;
+    var ENCODED_TAG_INT = TAG_INT | CLASS_UNIVERSAL << 6;
+    function base64Url(base64) {
+      return base64.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+    function signatureAsBuffer(signature) {
+      if (Buffer2.isBuffer(signature)) {
+        return signature;
+      } else if ("string" === typeof signature) {
+        return Buffer2.from(signature, "base64");
+      }
+      throw new TypeError("ECDSA signature must be a Base64 string or a Buffer");
+    }
+    function derToJose(signature, alg) {
+      signature = signatureAsBuffer(signature);
+      var paramBytes = getParamBytesForAlg(alg);
+      var maxEncodedParamLength = paramBytes + 1;
+      var inputLength = signature.length;
+      var offset = 0;
+      if (signature[offset++] !== ENCODED_TAG_SEQ) {
+        throw new Error('Could not find expected "seq"');
+      }
+      var seqLength = signature[offset++];
+      if (seqLength === (MAX_OCTET | 1)) {
+        seqLength = signature[offset++];
+      }
+      if (inputLength - offset < seqLength) {
+        throw new Error('"seq" specified length of "' + seqLength + '", only "' + (inputLength - offset) + '" remaining');
+      }
+      if (signature[offset++] !== ENCODED_TAG_INT) {
+        throw new Error('Could not find expected "int" for "r"');
+      }
+      var rLength = signature[offset++];
+      if (inputLength - offset - 2 < rLength) {
+        throw new Error('"r" specified length of "' + rLength + '", only "' + (inputLength - offset - 2) + '" available');
+      }
+      if (maxEncodedParamLength < rLength) {
+        throw new Error('"r" specified length of "' + rLength + '", max of "' + maxEncodedParamLength + '" is acceptable');
+      }
+      var rOffset = offset;
+      offset += rLength;
+      if (signature[offset++] !== ENCODED_TAG_INT) {
+        throw new Error('Could not find expected "int" for "s"');
+      }
+      var sLength = signature[offset++];
+      if (inputLength - offset !== sLength) {
+        throw new Error('"s" specified length of "' + sLength + '", expected "' + (inputLength - offset) + '"');
+      }
+      if (maxEncodedParamLength < sLength) {
+        throw new Error('"s" specified length of "' + sLength + '", max of "' + maxEncodedParamLength + '" is acceptable');
+      }
+      var sOffset = offset;
+      offset += sLength;
+      if (offset !== inputLength) {
+        throw new Error('Expected to consume entire buffer, but "' + (inputLength - offset) + '" bytes remain');
+      }
+      var rPadding = paramBytes - rLength, sPadding = paramBytes - sLength;
+      var dst = Buffer2.allocUnsafe(rPadding + rLength + sPadding + sLength);
+      for (offset = 0; offset < rPadding; ++offset) {
+        dst[offset] = 0;
+      }
+      signature.copy(dst, offset, rOffset + Math.max(-rPadding, 0), rOffset + rLength);
+      offset = paramBytes;
+      for (var o = offset; offset < o + sPadding; ++offset) {
+        dst[offset] = 0;
+      }
+      signature.copy(dst, offset, sOffset + Math.max(-sPadding, 0), sOffset + sLength);
+      dst = dst.toString("base64");
+      dst = base64Url(dst);
+      return dst;
+    }
+    function countPadding(buf, start, stop) {
+      var padding = 0;
+      while (start + padding < stop && buf[start + padding] === 0) {
+        ++padding;
+      }
+      var needsSign = buf[start + padding] >= MAX_OCTET;
+      if (needsSign) {
+        --padding;
+      }
+      return padding;
+    }
+    function joseToDer(signature, alg) {
+      signature = signatureAsBuffer(signature);
+      var paramBytes = getParamBytesForAlg(alg);
+      var signatureBytes = signature.length;
+      if (signatureBytes !== paramBytes * 2) {
+        throw new TypeError('"' + alg + '" signatures must be "' + paramBytes * 2 + '" bytes, saw "' + signatureBytes + '"');
+      }
+      var rPadding = countPadding(signature, 0, paramBytes);
+      var sPadding = countPadding(signature, paramBytes, signature.length);
+      var rLength = paramBytes - rPadding;
+      var sLength = paramBytes - sPadding;
+      var rsBytes = 1 + 1 + rLength + 1 + 1 + sLength;
+      var shortLength = rsBytes < MAX_OCTET;
+      var dst = Buffer2.allocUnsafe((shortLength ? 2 : 3) + rsBytes);
+      var offset = 0;
+      dst[offset++] = ENCODED_TAG_SEQ;
+      if (shortLength) {
+        dst[offset++] = rsBytes;
+      } else {
+        dst[offset++] = MAX_OCTET | 1;
+        dst[offset++] = rsBytes & 255;
+      }
+      dst[offset++] = ENCODED_TAG_INT;
+      dst[offset++] = rLength;
+      if (rPadding < 0) {
+        dst[offset++] = 0;
+        offset += signature.copy(dst, offset, 0, paramBytes);
+      } else {
+        offset += signature.copy(dst, offset, rPadding, paramBytes);
+      }
+      dst[offset++] = ENCODED_TAG_INT;
+      dst[offset++] = sLength;
+      if (sPadding < 0) {
+        dst[offset++] = 0;
+        signature.copy(dst, offset, paramBytes);
+      } else {
+        signature.copy(dst, offset, paramBytes + sPadding);
+      }
+      return dst;
+    }
+    module2.exports = {
+      derToJose,
+      joseToDer
+    };
+  }
+});
+
+// node_modules/buffer-equal-constant-time/index.js
+var require_buffer_equal_constant_time = __commonJS({
+  "node_modules/buffer-equal-constant-time/index.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require("buffer").Buffer;
+    var SlowBuffer = require("buffer").SlowBuffer;
+    module2.exports = bufferEq;
+    function bufferEq(a, b) {
+      if (!Buffer2.isBuffer(a) || !Buffer2.isBuffer(b)) {
+        return false;
+      }
+      if (a.length !== b.length) {
+        return false;
+      }
+      var c = 0;
+      for (var i = 0; i < a.length; i++) {
+        c |= a[i] ^ b[i];
+      }
+      return c === 0;
+    }
+    bufferEq.install = function() {
+      Buffer2.prototype.equal = SlowBuffer.prototype.equal = function equal(that) {
+        return bufferEq(this, that);
+      };
+    };
+    var origBufEqual = Buffer2.prototype.equal;
+    var origSlowBufEqual = SlowBuffer.prototype.equal;
+    bufferEq.restore = function() {
+      Buffer2.prototype.equal = origBufEqual;
+      SlowBuffer.prototype.equal = origSlowBufEqual;
+    };
+  }
+});
+
+// node_modules/jwa/index.js
+var require_jwa = __commonJS({
+  "node_modules/jwa/index.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require_safe_buffer().Buffer;
+    var crypto = require("crypto");
+    var formatEcdsa = require_ecdsa_sig_formatter();
+    var util = require("util");
+    var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
+    var MSG_INVALID_SECRET = "secret must be a string or buffer";
+    var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
+    var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
+    var supportsKeyObjects = typeof crypto.createPublicKey === "function";
+    if (supportsKeyObjects) {
+      MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
+      MSG_INVALID_SECRET += "or a KeyObject";
+    }
+    function checkIsPublicKey(key) {
+      if (Buffer2.isBuffer(key)) {
+        return;
+      }
+      if (typeof key === "string") {
+        return;
+      }
+      if (!supportsKeyObjects) {
+        throw typeError(MSG_INVALID_VERIFIER_KEY);
+      }
+      if (typeof key !== "object") {
+        throw typeError(MSG_INVALID_VERIFIER_KEY);
+      }
+      if (typeof key.type !== "string") {
+        throw typeError(MSG_INVALID_VERIFIER_KEY);
+      }
+      if (typeof key.asymmetricKeyType !== "string") {
+        throw typeError(MSG_INVALID_VERIFIER_KEY);
+      }
+      if (typeof key.export !== "function") {
+        throw typeError(MSG_INVALID_VERIFIER_KEY);
+      }
+    }
+    function checkIsPrivateKey(key) {
+      if (Buffer2.isBuffer(key)) {
+        return;
+      }
+      if (typeof key === "string") {
+        return;
+      }
+      if (typeof key === "object") {
+        return;
+      }
+      throw typeError(MSG_INVALID_SIGNER_KEY);
+    }
+    function checkIsSecretKey(key) {
+      if (Buffer2.isBuffer(key)) {
+        return;
+      }
+      if (typeof key === "string") {
+        return key;
+      }
+      if (!supportsKeyObjects) {
+        throw typeError(MSG_INVALID_SECRET);
+      }
+      if (typeof key !== "object") {
+        throw typeError(MSG_INVALID_SECRET);
+      }
+      if (key.type !== "secret") {
+        throw typeError(MSG_INVALID_SECRET);
+      }
+      if (typeof key.export !== "function") {
+        throw typeError(MSG_INVALID_SECRET);
+      }
+    }
+    function fromBase64(base64) {
+      return base64.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+    function toBase64(base64url) {
+      base64url = base64url.toString();
+      var padding = 4 - base64url.length % 4;
+      if (padding !== 4) {
+        for (var i = 0; i < padding; ++i) {
+          base64url += "=";
+        }
+      }
+      return base64url.replace(/\-/g, "+").replace(/_/g, "/");
+    }
+    function typeError(template) {
+      var args = [].slice.call(arguments, 1);
+      var errMsg = util.format.bind(util, template).apply(null, args);
+      return new TypeError(errMsg);
+    }
+    function bufferOrString(obj) {
+      return Buffer2.isBuffer(obj) || typeof obj === "string";
+    }
+    function normalizeInput(thing) {
+      if (!bufferOrString(thing))
+        thing = JSON.stringify(thing);
+      return thing;
+    }
+    function createHmacSigner(bits) {
+      return function sign(thing, secret) {
+        checkIsSecretKey(secret);
+        thing = normalizeInput(thing);
+        var hmac = crypto.createHmac("sha" + bits, secret);
+        var sig = (hmac.update(thing), hmac.digest("base64"));
+        return fromBase64(sig);
+      };
+    }
+    var bufferEqual;
+    var timingSafeEqual = "timingSafeEqual" in crypto ? function timingSafeEqual2(a, b) {
+      if (a.byteLength !== b.byteLength) {
+        return false;
+      }
+      return crypto.timingSafeEqual(a, b);
+    } : function timingSafeEqual2(a, b) {
+      if (!bufferEqual) {
+        bufferEqual = require_buffer_equal_constant_time();
+      }
+      return bufferEqual(a, b);
+    };
+    function createHmacVerifier(bits) {
+      return function verify(thing, signature, secret) {
+        var computedSig = createHmacSigner(bits)(thing, secret);
+        return timingSafeEqual(Buffer2.from(signature), Buffer2.from(computedSig));
+      };
+    }
+    function createKeySigner(bits) {
+      return function sign(thing, privateKey) {
+        checkIsPrivateKey(privateKey);
+        thing = normalizeInput(thing);
+        var signer = crypto.createSign("RSA-SHA" + bits);
+        var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
+        return fromBase64(sig);
+      };
+    }
+    function createKeyVerifier(bits) {
+      return function verify(thing, signature, publicKey) {
+        checkIsPublicKey(publicKey);
+        thing = normalizeInput(thing);
+        signature = toBase64(signature);
+        var verifier = crypto.createVerify("RSA-SHA" + bits);
+        verifier.update(thing);
+        return verifier.verify(publicKey, signature, "base64");
+      };
+    }
+    function createPSSKeySigner(bits) {
+      return function sign(thing, privateKey) {
+        checkIsPrivateKey(privateKey);
+        thing = normalizeInput(thing);
+        var signer = crypto.createSign("RSA-SHA" + bits);
+        var sig = (signer.update(thing), signer.sign({
+          key: privateKey,
+          padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST
+        }, "base64"));
+        return fromBase64(sig);
+      };
+    }
+    function createPSSKeyVerifier(bits) {
+      return function verify(thing, signature, publicKey) {
+        checkIsPublicKey(publicKey);
+        thing = normalizeInput(thing);
+        signature = toBase64(signature);
+        var verifier = crypto.createVerify("RSA-SHA" + bits);
+        verifier.update(thing);
+        return verifier.verify({
+          key: publicKey,
+          padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST
+        }, signature, "base64");
+      };
+    }
+    function createECDSASigner(bits) {
+      var inner = createKeySigner(bits);
+      return function sign() {
+        var signature = inner.apply(null, arguments);
+        signature = formatEcdsa.derToJose(signature, "ES" + bits);
+        return signature;
+      };
+    }
+    function createECDSAVerifer(bits) {
+      var inner = createKeyVerifier(bits);
+      return function verify(thing, signature, publicKey) {
+        signature = formatEcdsa.joseToDer(signature, "ES" + bits).toString("base64");
+        var result = inner(thing, signature, publicKey);
+        return result;
+      };
+    }
+    function createNoneSigner() {
+      return function sign() {
+        return "";
+      };
+    }
+    function createNoneVerifier() {
+      return function verify(thing, signature) {
+        return signature === "";
+      };
+    }
+    module2.exports = function jwa(algorithm) {
+      var signerFactories = {
+        hs: createHmacSigner,
+        rs: createKeySigner,
+        ps: createPSSKeySigner,
+        es: createECDSASigner,
+        none: createNoneSigner
+      };
+      var verifierFactories = {
+        hs: createHmacVerifier,
+        rs: createKeyVerifier,
+        ps: createPSSKeyVerifier,
+        es: createECDSAVerifer,
+        none: createNoneVerifier
+      };
+      var match = algorithm.match(/^(RS|PS|ES|HS)(256|384|512)$|^(none)$/);
+      if (!match)
+        throw typeError(MSG_INVALID_ALGORITHM, algorithm);
+      var algo = (match[1] || match[3]).toLowerCase();
+      var bits = match[2];
+      return {
+        sign: signerFactories[algo](bits),
+        verify: verifierFactories[algo](bits)
+      };
+    };
+  }
+});
+
+// node_modules/jws/lib/tostring.js
+var require_tostring = __commonJS({
+  "node_modules/jws/lib/tostring.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require("buffer").Buffer;
+    module2.exports = function toString(obj) {
+      if (typeof obj === "string")
+        return obj;
+      if (typeof obj === "number" || Buffer2.isBuffer(obj))
+        return obj.toString();
+      return JSON.stringify(obj);
+    };
+  }
+});
+
+// node_modules/jws/lib/sign-stream.js
+var require_sign_stream = __commonJS({
+  "node_modules/jws/lib/sign-stream.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require_safe_buffer().Buffer;
+    var DataStream = require_data_stream();
+    var jwa = require_jwa();
+    var Stream = require("stream");
+    var toString = require_tostring();
+    var util = require("util");
+    function base64url(string, encoding) {
+      return Buffer2.from(string, encoding).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+    function jwsSecuredInput(header, payload, encoding) {
+      encoding = encoding || "utf8";
+      var encodedHeader = base64url(toString(header), "binary");
+      var encodedPayload = base64url(toString(payload), encoding);
+      return util.format("%s.%s", encodedHeader, encodedPayload);
+    }
+    function jwsSign(opts) {
+      var header = opts.header;
+      var payload = opts.payload;
+      var secretOrKey = opts.secret || opts.privateKey;
+      var encoding = opts.encoding;
+      var algo = jwa(header.alg);
+      var securedInput = jwsSecuredInput(header, payload, encoding);
+      var signature = algo.sign(securedInput, secretOrKey);
+      return util.format("%s.%s", securedInput, signature);
+    }
+    function SignStream(opts) {
+      var secret = opts.secret;
+      secret = secret == null ? opts.privateKey : secret;
+      secret = secret == null ? opts.key : secret;
+      if (/^hs/i.test(opts.header.alg) === true && secret == null) {
+        throw new TypeError("secret must be a string or buffer or a KeyObject");
+      }
+      var secretStream = new DataStream(secret);
+      this.readable = true;
+      this.header = opts.header;
+      this.encoding = opts.encoding;
+      this.secret = this.privateKey = this.key = secretStream;
+      this.payload = new DataStream(opts.payload);
+      this.secret.once("close", function() {
+        if (!this.payload.writable && this.readable)
+          this.sign();
+      }.bind(this));
+      this.payload.once("close", function() {
+        if (!this.secret.writable && this.readable)
+          this.sign();
+      }.bind(this));
+    }
+    util.inherits(SignStream, Stream);
+    SignStream.prototype.sign = function sign() {
+      try {
+        var signature = jwsSign({
+          header: this.header,
+          payload: this.payload.buffer,
+          secret: this.secret.buffer,
+          encoding: this.encoding
+        });
+        this.emit("done", signature);
+        this.emit("data", signature);
+        this.emit("end");
+        this.readable = false;
+        return signature;
+      } catch (e) {
+        this.readable = false;
+        this.emit("error", e);
+        this.emit("close");
+      }
+    };
+    SignStream.sign = jwsSign;
+    module2.exports = SignStream;
+  }
+});
+
+// node_modules/jws/lib/verify-stream.js
+var require_verify_stream = __commonJS({
+  "node_modules/jws/lib/verify-stream.js"(exports2, module2) {
+    "use strict";
+    var Buffer2 = require_safe_buffer().Buffer;
+    var DataStream = require_data_stream();
+    var jwa = require_jwa();
+    var Stream = require("stream");
+    var toString = require_tostring();
+    var util = require("util");
+    var JWS_REGEX = /^[a-zA-Z0-9\-_]+?\.[a-zA-Z0-9\-_]+?\.([a-zA-Z0-9\-_]+)?$/;
+    function isObject(thing) {
+      return Object.prototype.toString.call(thing) === "[object Object]";
+    }
+    function safeJsonParse(thing) {
+      if (isObject(thing))
+        return thing;
+      try {
+        return JSON.parse(thing);
+      } catch (e) {
+        return void 0;
+      }
+    }
+    function headerFromJWS(jwsSig) {
+      var encodedHeader = jwsSig.split(".", 1)[0];
+      return safeJsonParse(Buffer2.from(encodedHeader, "base64").toString("binary"));
+    }
+    function securedInputFromJWS(jwsSig) {
+      return jwsSig.split(".", 2).join(".");
+    }
+    function signatureFromJWS(jwsSig) {
+      return jwsSig.split(".")[2];
+    }
+    function payloadFromJWS(jwsSig, encoding) {
+      encoding = encoding || "utf8";
+      var payload = jwsSig.split(".")[1];
+      return Buffer2.from(payload, "base64").toString(encoding);
+    }
+    function isValidJws(string) {
+      return JWS_REGEX.test(string) && !!headerFromJWS(string);
+    }
+    function jwsVerify(jwsSig, algorithm, secretOrKey) {
+      if (!algorithm) {
+        var err = new Error("Missing algorithm parameter for jws.verify");
+        err.code = "MISSING_ALGORITHM";
+        throw err;
+      }
+      jwsSig = toString(jwsSig);
+      var signature = signatureFromJWS(jwsSig);
+      var securedInput = securedInputFromJWS(jwsSig);
+      var algo = jwa(algorithm);
+      return algo.verify(securedInput, signature, secretOrKey);
+    }
+    function jwsDecode(jwsSig, opts) {
+      opts = opts || {};
+      jwsSig = toString(jwsSig);
+      if (!isValidJws(jwsSig))
+        return null;
+      var header = headerFromJWS(jwsSig);
+      if (!header)
+        return null;
+      var payload = payloadFromJWS(jwsSig);
+      if (header.typ === "JWT" || opts.json)
+        payload = JSON.parse(payload, opts.encoding);
+      return {
+        header,
+        payload,
+        signature: signatureFromJWS(jwsSig)
+      };
+    }
+    function VerifyStream(opts) {
+      opts = opts || {};
+      var secretOrKey = opts.secret;
+      secretOrKey = secretOrKey == null ? opts.publicKey : secretOrKey;
+      secretOrKey = secretOrKey == null ? opts.key : secretOrKey;
+      if (/^hs/i.test(opts.algorithm) === true && secretOrKey == null) {
+        throw new TypeError("secret must be a string or buffer or a KeyObject");
+      }
+      var secretStream = new DataStream(secretOrKey);
+      this.readable = true;
+      this.algorithm = opts.algorithm;
+      this.encoding = opts.encoding;
+      this.secret = this.publicKey = this.key = secretStream;
+      this.signature = new DataStream(opts.signature);
+      this.secret.once("close", function() {
+        if (!this.signature.writable && this.readable)
+          this.verify();
+      }.bind(this));
+      this.signature.once("close", function() {
+        if (!this.secret.writable && this.readable)
+          this.verify();
+      }.bind(this));
+    }
+    util.inherits(VerifyStream, Stream);
+    VerifyStream.prototype.verify = function verify() {
+      try {
+        var valid = jwsVerify(this.signature.buffer, this.algorithm, this.key.buffer);
+        var obj = jwsDecode(this.signature.buffer, this.encoding);
+        this.emit("done", valid, obj);
+        this.emit("data", valid);
+        this.emit("end");
+        this.readable = false;
+        return valid;
+      } catch (e) {
+        this.readable = false;
+        this.emit("error", e);
+        this.emit("close");
+      }
+    };
+    VerifyStream.decode = jwsDecode;
+    VerifyStream.isValid = isValidJws;
+    VerifyStream.verify = jwsVerify;
+    module2.exports = VerifyStream;
+  }
+});
+
+// node_modules/jws/index.js
+var require_jws = __commonJS({
+  "node_modules/jws/index.js"(exports2) {
+    "use strict";
+    var SignStream = require_sign_stream();
+    var VerifyStream = require_verify_stream();
+    var ALGORITHMS = [
+      "HS256",
+      "HS384",
+      "HS512",
+      "RS256",
+      "RS384",
+      "RS512",
+      "PS256",
+      "PS384",
+      "PS512",
+      "ES256",
+      "ES384",
+      "ES512"
+    ];
+    exports2.ALGORITHMS = ALGORITHMS;
+    exports2.sign = SignStream.sign;
+    exports2.verify = VerifyStream.verify;
+    exports2.decode = VerifyStream.decode;
+    exports2.isValid = VerifyStream.isValid;
+    exports2.createSign = function createSign(opts) {
+      return new SignStream(opts);
+    };
+    exports2.createVerify = function createVerify(opts) {
+      return new VerifyStream(opts);
+    };
+  }
+});
+
+// node_modules/web-push/src/web-push-constants.js
+var require_web_push_constants = __commonJS({
+  "node_modules/web-push/src/web-push-constants.js"(exports2, module2) {
+    "use strict";
+    var WebPushConstants = {};
+    WebPushConstants.supportedContentEncodings = {
+      AES_GCM: "aesgcm",
+      AES_128_GCM: "aes128gcm"
+    };
+    WebPushConstants.supportedUrgency = {
+      VERY_LOW: "very-low",
+      LOW: "low",
+      NORMAL: "normal",
+      HIGH: "high"
+    };
+    module2.exports = WebPushConstants;
+  }
+});
+
+// node_modules/web-push/src/urlsafe-base64-helper.js
+var require_urlsafe_base64_helper = __commonJS({
+  "node_modules/web-push/src/urlsafe-base64-helper.js"(exports2, module2) {
+    "use strict";
+    function validate(base64) {
+      return /^[A-Za-z0-9\-_]+$/.test(base64);
+    }
+    module2.exports = {
+      validate
+    };
+  }
+});
+
+// node_modules/web-push/src/vapid-helper.js
+var require_vapid_helper = __commonJS({
+  "node_modules/web-push/src/vapid-helper.js"(exports2, module2) {
+    "use strict";
+    var crypto = require("crypto");
+    var asn1 = require_asn1();
+    var jws = require_jws();
+    var { URL: URL2 } = require("url");
+    var WebPushConstants = require_web_push_constants();
+    var urlBase64Helper = require_urlsafe_base64_helper();
+    var DEFAULT_EXPIRATION_SECONDS = 12 * 60 * 60;
+    var MAX_EXPIRATION_SECONDS = 24 * 60 * 60;
+    var ECPrivateKeyASN = asn1.define("ECPrivateKey", function() {
+      this.seq().obj(
+        this.key("version").int(),
+        this.key("privateKey").octstr(),
+        this.key("parameters").explicit(0).objid().optional(),
+        this.key("publicKey").explicit(1).bitstr().optional()
+      );
+    });
+    function toPEM(key) {
+      return ECPrivateKeyASN.encode({
+        version: 1,
+        privateKey: key,
+        parameters: [1, 2, 840, 10045, 3, 1, 7]
+        // prime256v1
+      }, "pem", {
+        label: "EC PRIVATE KEY"
+      });
+    }
+    function generateVAPIDKeys() {
+      const curve = crypto.createECDH("prime256v1");
+      curve.generateKeys();
+      let publicKeyBuffer = curve.getPublicKey();
+      let privateKeyBuffer = curve.getPrivateKey();
+      if (privateKeyBuffer.length < 32) {
+        const padding = Buffer.alloc(32 - privateKeyBuffer.length);
+        padding.fill(0);
+        privateKeyBuffer = Buffer.concat([padding, privateKeyBuffer]);
+      }
+      if (publicKeyBuffer.length < 65) {
+        const padding = Buffer.alloc(65 - publicKeyBuffer.length);
+        padding.fill(0);
+        publicKeyBuffer = Buffer.concat([padding, publicKeyBuffer]);
+      }
+      return {
+        publicKey: publicKeyBuffer.toString("base64url"),
+        privateKey: privateKeyBuffer.toString("base64url")
+      };
+    }
+    function validateSubject(subject) {
+      if (!subject) {
+        throw new Error("No subject set in vapidDetails.subject.");
+      }
+      if (typeof subject !== "string" || subject.length === 0) {
+        throw new Error("The subject value must be a string containing an https: URL or mailto: address. " + subject);
+      }
+      let subjectParseResult = null;
+      try {
+        subjectParseResult = new URL2(subject);
+      } catch (err) {
+        throw new Error("Vapid subject is not a valid URL. " + subject);
+      }
+      if (!["https:", "mailto:"].includes(subjectParseResult.protocol)) {
+        throw new Error("Vapid subject is not an https: or mailto: URL. " + subject);
+      }
+      if (subjectParseResult.hostname === "localhost") {
+        console.warn("Vapid subject points to a localhost web URI, which is unsupported by Apple's push notification server and will result in a BadJwtToken error when sending notifications.");
+      }
+    }
+    function validatePublicKey(publicKey) {
+      if (!publicKey) {
+        throw new Error("No key set vapidDetails.publicKey");
+      }
+      if (typeof publicKey !== "string") {
+        throw new Error("Vapid public key is must be a URL safe Base 64 encoded string.");
+      }
+      if (!urlBase64Helper.validate(publicKey)) {
+        throw new Error('Vapid public key must be a URL safe Base 64 (without "=")');
+      }
+      publicKey = Buffer.from(publicKey, "base64url");
+      if (publicKey.length !== 65) {
+        throw new Error("Vapid public key should be 65 bytes long when decoded.");
+      }
+    }
+    function validatePrivateKey(privateKey) {
+      if (!privateKey) {
+        throw new Error("No key set in vapidDetails.privateKey");
+      }
+      if (typeof privateKey !== "string") {
+        throw new Error("Vapid private key must be a URL safe Base 64 encoded string.");
+      }
+      if (!urlBase64Helper.validate(privateKey)) {
+        throw new Error('Vapid private key must be a URL safe Base 64 (without "=")');
+      }
+      privateKey = Buffer.from(privateKey, "base64url");
+      if (privateKey.length !== 32) {
+        throw new Error("Vapid private key should be 32 bytes long when decoded.");
+      }
+    }
+    function getFutureExpirationTimestamp(numSeconds) {
+      const futureExp = /* @__PURE__ */ new Date();
+      futureExp.setSeconds(futureExp.getSeconds() + numSeconds);
+      return Math.floor(futureExp.getTime() / 1e3);
+    }
+    function validateExpiration(expiration) {
+      if (!Number.isInteger(expiration)) {
+        throw new Error("`expiration` value must be a number");
+      }
+      if (expiration < 0) {
+        throw new Error("`expiration` must be a positive integer");
+      }
+      const maxExpirationTimestamp = getFutureExpirationTimestamp(MAX_EXPIRATION_SECONDS);
+      if (expiration >= maxExpirationTimestamp) {
+        throw new Error("`expiration` value is greater than maximum of 24 hours");
+      }
+    }
+    function getVapidHeaders(audience, subject, publicKey, privateKey, contentEncoding, expiration) {
+      if (!audience) {
+        throw new Error("No audience could be generated for VAPID.");
+      }
+      if (typeof audience !== "string" || audience.length === 0) {
+        throw new Error("The audience value must be a string containing the origin of a push service. " + audience);
+      }
+      try {
+        new URL2(audience);
+      } catch (err) {
+        throw new Error("VAPID audience is not a url. " + audience);
+      }
+      validateSubject(subject);
+      validatePublicKey(publicKey);
+      validatePrivateKey(privateKey);
+      privateKey = Buffer.from(privateKey, "base64url");
+      if (expiration) {
+        validateExpiration(expiration);
+      } else {
+        expiration = getFutureExpirationTimestamp(DEFAULT_EXPIRATION_SECONDS);
+      }
+      const header = {
+        typ: "JWT",
+        alg: "ES256"
+      };
+      const jwtPayload = {
+        aud: audience,
+        exp: expiration,
+        sub: subject
+      };
+      const jwt = jws.sign({
+        header,
+        payload: jwtPayload,
+        privateKey: toPEM(privateKey)
+      });
+      if (contentEncoding === WebPushConstants.supportedContentEncodings.AES_128_GCM) {
+        return {
+          Authorization: "vapid t=" + jwt + ", k=" + publicKey
+        };
+      }
+      if (contentEncoding === WebPushConstants.supportedContentEncodings.AES_GCM) {
+        return {
+          Authorization: "WebPush " + jwt,
+          "Crypto-Key": "p256ecdsa=" + publicKey
+        };
+      }
+      throw new Error("Unsupported encoding type specified.");
+    }
+    module2.exports = {
+      generateVAPIDKeys,
+      getFutureExpirationTimestamp,
+      getVapidHeaders,
+      validateSubject,
+      validatePublicKey,
+      validatePrivateKey,
+      validateExpiration
+    };
+  }
+});
+
+// node_modules/http_ece/ece.js
+var require_ece = __commonJS({
+  "node_modules/http_ece/ece.js"(exports2, module2) {
+    "use strict";
+    var crypto = require("crypto");
+    var AES_GCM = "aes-128-gcm";
+    var PAD_SIZE = { "aes128gcm": 1, "aesgcm": 2 };
+    var TAG_LENGTH = 16;
+    var KEY_LENGTH = 16;
+    var NONCE_LENGTH = 12;
+    var SHA_256_LENGTH = 32;
+    var MODE_ENCRYPT = "encrypt";
+    var MODE_DECRYPT = "decrypt";
+    var keylog;
+    if (process.env.ECE_KEYLOG === "1") {
+      keylog = function(m, k) {
+        console.warn(m + " [" + k.length + "]: " + k.toString("base64url"));
+        return k;
+      };
+    } else {
+      keylog = function(m, k) {
+        return k;
+      };
+    }
+    function decode(b) {
+      if (typeof b === "string") {
+        return Buffer.from(b, "base64url");
+      }
+      return b;
+    }
+    function HMAC_hash(key, input) {
+      var hmac = crypto.createHmac("sha256", key);
+      hmac.update(input);
+      return hmac.digest();
+    }
+    function HKDF_extract(salt, ikm) {
+      keylog("salt", salt);
+      keylog("ikm", ikm);
+      return keylog("extract", HMAC_hash(salt, ikm));
+    }
+    function HKDF_expand(prk, info2, l) {
+      keylog("prk", prk);
+      keylog("info", info2);
+      var output = Buffer.alloc(0);
+      var T = Buffer.alloc(0);
+      info2 = Buffer.from(info2, "ascii");
+      var counter = 0;
+      var cbuf = Buffer.alloc(1);
+      while (output.length < l) {
+        cbuf.writeUIntBE(++counter, 0, 1);
+        T = HMAC_hash(prk, Buffer.concat([T, info2, cbuf]));
+        output = Buffer.concat([output, T]);
+      }
+      return keylog("expand", output.slice(0, l));
+    }
+    function HKDF(salt, ikm, info2, len) {
+      return HKDF_expand(HKDF_extract(salt, ikm), info2, len);
+    }
+    function info(base, context) {
+      var result = Buffer.concat([
+        Buffer.from("Content-Encoding: " + base + "\0", "ascii"),
+        context
+      ]);
+      keylog("info " + base, result);
+      return result;
+    }
+    function lengthPrefix(buffer) {
+      var b = Buffer.concat([Buffer.alloc(2), buffer]);
+      b.writeUIntBE(buffer.length, 0, 2);
+      return b;
+    }
+    function extractDH(header, mode) {
+      var key = header.privateKey;
+      var senderPubKey, receiverPubKey;
+      if (mode === MODE_ENCRYPT) {
+        senderPubKey = key.getPublicKey();
+        receiverPubKey = header.dh;
+      } else if (mode === MODE_DECRYPT) {
+        senderPubKey = header.dh;
+        receiverPubKey = key.getPublicKey();
+      } else {
+        throw new Error("Unknown mode only " + MODE_ENCRYPT + " and " + MODE_DECRYPT + " supported");
+      }
+      return {
+        secret: key.computeSecret(header.dh),
+        context: Buffer.concat([
+          Buffer.from(header.keylabel, "ascii"),
+          Buffer.from([0]),
+          lengthPrefix(receiverPubKey),
+          // user agent
+          lengthPrefix(senderPubKey)
+          // application server
+        ])
+      };
+    }
+    function extractSecretAndContext(header, mode) {
+      var result = { secret: null, context: Buffer.alloc(0) };
+      if (header.key) {
+        result.secret = header.key;
+        if (result.secret.length !== KEY_LENGTH) {
+          throw new Error("An explicit key must be " + KEY_LENGTH + " bytes");
+        }
+      } else if (header.dh) {
+        result = extractDH(header, mode);
+      } else if (typeof header.keyid !== void 0) {
+        result.secret = header.keymap[header.keyid];
+      }
+      if (!result.secret) {
+        throw new Error("Unable to determine key");
+      }
+      keylog("secret", result.secret);
+      keylog("context", result.context);
+      if (header.authSecret) {
+        result.secret = HKDF(
+          header.authSecret,
+          result.secret,
+          info("auth", Buffer.alloc(0)),
+          SHA_256_LENGTH
+        );
+        keylog("authsecret", result.secret);
+      }
+      return result;
+    }
+    function webpushSecret(header, mode) {
+      if (!header.authSecret) {
+        throw new Error("No authentication secret for webpush");
+      }
+      keylog("authsecret", header.authSecret);
+      var remotePubKey, senderPubKey, receiverPubKey;
+      if (mode === MODE_ENCRYPT) {
+        senderPubKey = header.privateKey.getPublicKey();
+        remotePubKey = receiverPubKey = header.dh;
+      } else if (mode === MODE_DECRYPT) {
+        remotePubKey = senderPubKey = header.keyid;
+        receiverPubKey = header.privateKey.getPublicKey();
+      } else {
+        throw new Error("Unknown mode only " + MODE_ENCRYPT + " and " + MODE_DECRYPT + " supported");
+      }
+      keylog("remote pubkey", remotePubKey);
+      keylog("sender pubkey", senderPubKey);
+      keylog("receiver pubkey", receiverPubKey);
+      return keylog(
+        "secret dh",
+        HKDF(
+          header.authSecret,
+          header.privateKey.computeSecret(remotePubKey),
+          Buffer.concat([
+            Buffer.from("WebPush: info\0"),
+            receiverPubKey,
+            senderPubKey
+          ]),
+          SHA_256_LENGTH
+        )
+      );
+    }
+    function extractSecret(header, mode, keyLookupCallback) {
+      if (keyLookupCallback) {
+        if (!isFunction(keyLookupCallback)) {
+          throw new Error("Callback is not a function");
+        }
+      }
+      if (header.key) {
+        if (header.key.length !== KEY_LENGTH) {
+          throw new Error("An explicit key must be " + KEY_LENGTH + " bytes");
+        }
+        return keylog("secret key", header.key);
+      }
+      if (!header.privateKey) {
+        if (!keyLookupCallback) {
+          var key = header.keymap && header.keymap[header.keyid];
+        } else {
+          var key = keyLookupCallback(header.keyid);
+        }
+        if (!key) {
+          throw new Error('No saved key (keyid: "' + header.keyid + '")');
+        }
+        return key;
+      }
+      return webpushSecret(header, mode);
+    }
+    function deriveKeyAndNonce(header, mode, lookupKeyCallback) {
+      if (!header.salt) {
+        throw new Error("must include a salt parameter for " + header.version);
+      }
+      var keyInfo;
+      var nonceInfo;
+      var secret;
+      if (header.version === "aesgcm") {
+        var s = extractSecretAndContext(header, mode, lookupKeyCallback);
+        keyInfo = info("aesgcm", s.context);
+        nonceInfo = info("nonce", s.context);
+        secret = s.secret;
+      } else if (header.version === "aes128gcm") {
+        keyInfo = Buffer.from("Content-Encoding: aes128gcm\0");
+        nonceInfo = Buffer.from("Content-Encoding: nonce\0");
+        secret = extractSecret(header, mode, lookupKeyCallback);
+      } else {
+        throw new Error("Unable to set context for mode " + header.version);
+      }
+      var prk = HKDF_extract(header.salt, secret);
+      var result = {
+        key: HKDF_expand(prk, keyInfo, KEY_LENGTH),
+        nonce: HKDF_expand(prk, nonceInfo, NONCE_LENGTH)
+      };
+      keylog("key", result.key);
+      keylog("nonce base", result.nonce);
+      return result;
+    }
+    function parseParams(params) {
+      var header = {};
+      header.version = params.version || "aes128gcm";
+      header.rs = parseInt(params.rs, 10);
+      if (isNaN(header.rs)) {
+        header.rs = 4096;
+      }
+      var overhead = PAD_SIZE[header.version];
+      if (header.version === "aes128gcm") {
+        overhead += TAG_LENGTH;
+      }
+      if (header.rs <= overhead) {
+        throw new Error("The rs parameter has to be greater than " + overhead);
+      }
+      if (params.salt) {
+        header.salt = decode(params.salt);
+        if (header.salt.length !== KEY_LENGTH) {
+          throw new Error("The salt parameter must be " + KEY_LENGTH + " bytes");
+        }
+      }
+      header.keyid = params.keyid;
+      if (params.key) {
+        header.key = decode(params.key);
+      } else {
+        header.privateKey = params.privateKey;
+        if (!header.privateKey) {
+          header.keymap = params.keymap;
+        }
+        if (header.version !== "aes128gcm") {
+          header.keylabel = params.keylabel || "P-256";
+        }
+        if (params.dh) {
+          header.dh = decode(params.dh);
+        }
+      }
+      if (params.authSecret) {
+        header.authSecret = decode(params.authSecret);
+      }
+      return header;
+    }
+    function generateNonce(base, counter) {
+      var nonce = Buffer.from(base);
+      var m = nonce.readUIntBE(nonce.length - 6, 6);
+      var x = ((m ^ counter) & 16777215) + ((m / 16777216 ^ counter / 16777216) & 16777215) * 16777216;
+      nonce.writeUIntBE(x, nonce.length - 6, 6);
+      keylog("nonce" + counter, nonce);
+      return nonce;
+    }
+    function readHeader(buffer, header) {
+      var idsz = buffer.readUIntBE(20, 1);
+      header.salt = buffer.slice(0, KEY_LENGTH);
+      header.rs = buffer.readUIntBE(KEY_LENGTH, 4);
+      header.keyid = buffer.slice(21, 21 + idsz);
+      return 21 + idsz;
+    }
+    function unpadLegacy(data, version) {
+      var padSize = PAD_SIZE[version];
+      var pad = data.readUIntBE(0, padSize);
+      if (pad + padSize > data.length) {
+        throw new Error("padding exceeds block size");
+      }
+      keylog("padding", data.slice(0, padSize + pad));
+      var padCheck = Buffer.alloc(pad);
+      padCheck.fill(0);
+      if (padCheck.compare(data.slice(padSize, padSize + pad)) !== 0) {
+        throw new Error("invalid padding");
+      }
+      return data.slice(padSize + pad);
+    }
+    function unpad(data, last) {
+      var i = data.length - 1;
+      while (i >= 0) {
+        if (data[i]) {
+          if (last) {
+            if (data[i] !== 2) {
+              throw new Error("last record needs to start padding with a 2");
+            }
+          } else {
+            if (data[i] !== 1) {
+              throw new Error("last record needs to start padding with a 2");
+            }
+          }
+          return data.slice(0, i);
+        }
+        --i;
+      }
+      throw new Error("all zero plaintext");
+    }
+    function decryptRecord(key, counter, buffer, header, last) {
+      keylog("decrypt", buffer);
+      var nonce = generateNonce(key.nonce, counter);
+      var gcm = crypto.createDecipheriv(AES_GCM, key.key, nonce);
+      gcm.setAuthTag(buffer.slice(buffer.length - TAG_LENGTH));
+      var data = gcm.update(buffer.slice(0, buffer.length - TAG_LENGTH));
+      data = Buffer.concat([data, gcm.final()]);
+      keylog("decrypted", data);
+      if (header.version !== "aes128gcm") {
+        return unpadLegacy(data, header.version);
+      }
+      return unpad(data, last);
+    }
+    function decrypt(buffer, params, keyLookupCallback) {
+      var header = parseParams(params);
+      if (header.version === "aes128gcm") {
+        var headerLength = readHeader(buffer, header);
+        buffer = buffer.slice(headerLength);
+      }
+      var key = deriveKeyAndNonce(header, MODE_DECRYPT, keyLookupCallback);
+      var start = 0;
+      var result = Buffer.alloc(0);
+      var chunkSize = header.rs;
+      if (header.version !== "aes128gcm") {
+        chunkSize += TAG_LENGTH;
+      }
+      for (var i = 0; start < buffer.length; ++i) {
+        var end = start + chunkSize;
+        if (header.version !== "aes128gcm" && end === buffer.length) {
+          throw new Error("Truncated payload");
+        }
+        end = Math.min(end, buffer.length);
+        if (end - start <= TAG_LENGTH) {
+          throw new Error("Invalid block: too small at " + i);
+        }
+        var block = decryptRecord(
+          key,
+          i,
+          buffer.slice(start, end),
+          header,
+          end >= buffer.length
+        );
+        result = Buffer.concat([result, block]);
+        start = end;
+      }
+      return result;
+    }
+    function encryptRecord(key, counter, buffer, pad, header, last) {
+      keylog("encrypt", buffer);
+      pad = pad || 0;
+      var nonce = generateNonce(key.nonce, counter);
+      var gcm = crypto.createCipheriv(AES_GCM, key.key, nonce);
+      var ciphertext = [];
+      var padSize = PAD_SIZE[header.version];
+      var padding = Buffer.alloc(pad + padSize);
+      padding.fill(0);
+      if (header.version !== "aes128gcm") {
+        padding.writeUIntBE(pad, 0, padSize);
+        keylog("padding", padding);
+        ciphertext.push(gcm.update(padding));
+        ciphertext.push(gcm.update(buffer));
+        if (!last && padding.length + buffer.length < header.rs) {
+          throw new Error("Unable to pad to record size");
+        }
+      } else {
+        ciphertext.push(gcm.update(buffer));
+        padding.writeUIntBE(last ? 2 : 1, 0, 1);
+        keylog("padding", padding);
+        ciphertext.push(gcm.update(padding));
+      }
+      gcm.final();
+      var tag = gcm.getAuthTag();
+      if (tag.length !== TAG_LENGTH) {
+        throw new Error("invalid tag generated");
+      }
+      ciphertext.push(tag);
+      return keylog("encrypted", Buffer.concat(ciphertext));
+    }
+    function writeHeader(header) {
+      var ints = Buffer.alloc(5);
+      var keyid = Buffer.from(header.keyid || []);
+      if (keyid.length > 255) {
+        throw new Error("keyid is too large");
+      }
+      ints.writeUIntBE(header.rs, 0, 4);
+      ints.writeUIntBE(keyid.length, 4, 1);
+      return Buffer.concat([header.salt, ints, keyid]);
+    }
+    function encrypt(buffer, params, keyLookupCallback) {
+      if (!Buffer.isBuffer(buffer)) {
+        throw new Error("buffer argument must be a Buffer");
+      }
+      var header = parseParams(params);
+      if (!header.salt) {
+        header.salt = crypto.randomBytes(KEY_LENGTH);
+      }
+      var result;
+      if (header.version === "aes128gcm") {
+        if (header.privateKey && !header.keyid) {
+          header.keyid = header.privateKey.getPublicKey();
+        }
+        result = writeHeader(header);
+      } else {
+        result = Buffer.alloc(0);
+      }
+      var key = deriveKeyAndNonce(header, MODE_ENCRYPT, keyLookupCallback);
+      var start = 0;
+      var padSize = PAD_SIZE[header.version];
+      var overhead = padSize;
+      if (header.version === "aes128gcm") {
+        overhead += TAG_LENGTH;
+      }
+      var pad = isNaN(parseInt(params.pad, 10)) ? 0 : parseInt(params.pad, 10);
+      var counter = 0;
+      var last = false;
+      while (!last) {
+        var recordPad = Math.min(header.rs - overhead - 1, pad);
+        if (header.version !== "aes128gcm") {
+          recordPad = Math.min((1 << padSize * 8) - 1, recordPad);
+        }
+        if (pad > 0 && recordPad === 0) {
+          ++recordPad;
+        }
+        pad -= recordPad;
+        var end = start + header.rs - overhead - recordPad;
+        if (header.version !== "aes128gcm") {
+          last = end > buffer.length;
+        } else {
+          last = end >= buffer.length;
+        }
+        last = last && pad <= 0;
+        var block = encryptRecord(
+          key,
+          counter,
+          buffer.slice(start, end),
+          recordPad,
+          header,
+          last
+        );
+        result = Buffer.concat([result, block]);
+        start = end;
+        ++counter;
+      }
+      return result;
+    }
+    function isFunction(object) {
+      return typeof object === "function";
+    }
+    module2.exports = {
+      decrypt,
+      encrypt
+    };
+  }
+});
+
+// node_modules/web-push/src/encryption-helper.js
+var require_encryption_helper = __commonJS({
+  "node_modules/web-push/src/encryption-helper.js"(exports2, module2) {
+    "use strict";
+    var crypto = require("crypto");
+    var ece = require_ece();
+    var encrypt = function(userPublicKey, userAuth, payload, contentEncoding) {
+      if (!userPublicKey) {
+        throw new Error("No user public key provided for encryption.");
+      }
+      if (typeof userPublicKey !== "string") {
+        throw new Error("The subscription p256dh value must be a string.");
+      }
+      if (Buffer.from(userPublicKey, "base64url").length !== 65) {
+        throw new Error("The subscription p256dh value should be 65 bytes long.");
+      }
+      if (!userAuth) {
+        throw new Error("No user auth provided for encryption.");
+      }
+      if (typeof userAuth !== "string") {
+        throw new Error("The subscription auth key must be a string.");
+      }
+      if (Buffer.from(userAuth, "base64url").length < 16) {
+        throw new Error("The subscription auth key should be at least 16 bytes long");
+      }
+      if (typeof payload !== "string" && !Buffer.isBuffer(payload)) {
+        throw new Error("Payload must be either a string or a Node Buffer.");
+      }
+      if (typeof payload === "string" || payload instanceof String) {
+        payload = Buffer.from(payload);
+      }
+      const localCurve = crypto.createECDH("prime256v1");
+      const localPublicKey = localCurve.generateKeys();
+      const salt = crypto.randomBytes(16).toString("base64url");
+      const cipherText = ece.encrypt(payload, {
+        version: contentEncoding,
+        dh: userPublicKey,
+        privateKey: localCurve,
+        salt,
+        authSecret: userAuth
+      });
+      return {
+        localPublicKey,
+        salt,
+        cipherText
+      };
+    };
+    module2.exports = {
+      encrypt
+    };
+  }
+});
+
+// node_modules/web-push/src/web-push-error.js
+var require_web_push_error = __commonJS({
+  "node_modules/web-push/src/web-push-error.js"(exports2, module2) {
+    "use strict";
+    function WebPushError2(message, statusCode, headers, body, endpoint) {
+      Error.captureStackTrace(this, this.constructor);
+      this.name = this.constructor.name;
+      this.message = message;
+      this.statusCode = statusCode;
+      this.headers = headers;
+      this.body = body;
+      this.endpoint = endpoint;
+    }
+    require("util").inherits(WebPushError2, Error);
+    module2.exports = WebPushError2;
+  }
+});
+
+// node_modules/ms/index.js
+var require_ms = __commonJS({
+  "node_modules/ms/index.js"(exports2, module2) {
+    "use strict";
+    var s = 1e3;
+    var m = s * 60;
+    var h = m * 60;
+    var d = h * 24;
+    var w = d * 7;
+    var y = d * 365.25;
+    module2.exports = function(val, options) {
+      options = options || {};
+      var type = typeof val;
+      if (type === "string" && val.length > 0) {
+        return parse(val);
+      } else if (type === "number" && isFinite(val)) {
+        return options.long ? fmtLong(val) : fmtShort(val);
+      }
+      throw new Error(
+        "val is not a non-empty string or a valid number. val=" + JSON.stringify(val)
+      );
+    };
+    function parse(str) {
+      str = String(str);
+      if (str.length > 100) {
+        return;
+      }
+      var match = /^(-?(?:\d+)?\.?\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)?$/i.exec(
+        str
+      );
+      if (!match) {
+        return;
+      }
+      var n = parseFloat(match[1]);
+      var type = (match[2] || "ms").toLowerCase();
+      switch (type) {
+        case "years":
+        case "year":
+        case "yrs":
+        case "yr":
+        case "y":
+          return n * y;
+        case "weeks":
+        case "week":
+        case "w":
+          return n * w;
+        case "days":
+        case "day":
+        case "d":
+          return n * d;
+        case "hours":
+        case "hour":
+        case "hrs":
+        case "hr":
+        case "h":
+          return n * h;
+        case "minutes":
+        case "minute":
+        case "mins":
+        case "min":
+        case "m":
+          return n * m;
+        case "seconds":
+        case "second":
+        case "secs":
+        case "sec":
+        case "s":
+          return n * s;
+        case "milliseconds":
+        case "millisecond":
+        case "msecs":
+        case "msec":
+        case "ms":
+          return n;
+        default:
+          return void 0;
+      }
+    }
+    function fmtShort(ms) {
+      var msAbs = Math.abs(ms);
+      if (msAbs >= d) {
+        return Math.round(ms / d) + "d";
+      }
+      if (msAbs >= h) {
+        return Math.round(ms / h) + "h";
+      }
+      if (msAbs >= m) {
+        return Math.round(ms / m) + "m";
+      }
+      if (msAbs >= s) {
+        return Math.round(ms / s) + "s";
+      }
+      return ms + "ms";
+    }
+    function fmtLong(ms) {
+      var msAbs = Math.abs(ms);
+      if (msAbs >= d) {
+        return plural(ms, msAbs, d, "day");
+      }
+      if (msAbs >= h) {
+        return plural(ms, msAbs, h, "hour");
+      }
+      if (msAbs >= m) {
+        return plural(ms, msAbs, m, "minute");
+      }
+      if (msAbs >= s) {
+        return plural(ms, msAbs, s, "second");
+      }
+      return ms + " ms";
+    }
+    function plural(ms, msAbs, n, name) {
+      var isPlural = msAbs >= n * 1.5;
+      return Math.round(ms / n) + " " + name + (isPlural ? "s" : "");
+    }
+  }
+});
+
+// node_modules/debug/src/common.js
+var require_common = __commonJS({
+  "node_modules/debug/src/common.js"(exports2, module2) {
+    "use strict";
+    function setup(env2) {
+      createDebug.debug = createDebug;
+      createDebug.default = createDebug;
+      createDebug.coerce = coerce;
+      createDebug.disable = disable;
+      createDebug.enable = enable;
+      createDebug.enabled = enabled;
+      createDebug.humanize = require_ms();
+      createDebug.destroy = destroy;
+      Object.keys(env2).forEach((key) => {
+        createDebug[key] = env2[key];
+      });
+      createDebug.names = [];
+      createDebug.skips = [];
+      createDebug.formatters = {};
+      function selectColor(namespace) {
+        let hash = 0;
+        for (let i = 0; i < namespace.length; i++) {
+          hash = (hash << 5) - hash + namespace.charCodeAt(i);
+          hash |= 0;
+        }
+        return createDebug.colors[Math.abs(hash) % createDebug.colors.length];
+      }
+      createDebug.selectColor = selectColor;
+      function createDebug(namespace) {
+        let prevTime;
+        let enableOverride = null;
+        let namespacesCache;
+        let enabledCache;
+        function debug(...args) {
+          if (!debug.enabled) {
+            return;
+          }
+          const self = debug;
+          const curr = Number(/* @__PURE__ */ new Date());
+          const ms = curr - (prevTime || curr);
+          self.diff = ms;
+          self.prev = prevTime;
+          self.curr = curr;
+          prevTime = curr;
+          args[0] = createDebug.coerce(args[0]);
+          if (typeof args[0] !== "string") {
+            args.unshift("%O");
+          }
+          let index = 0;
+          args[0] = args[0].replace(/%([a-zA-Z%])/g, (match, format) => {
+            if (match === "%%") {
+              return "%";
+            }
+            index++;
+            const formatter = createDebug.formatters[format];
+            if (typeof formatter === "function") {
+              const val = args[index];
+              match = formatter.call(self, val);
+              args.splice(index, 1);
+              index--;
+            }
+            return match;
+          });
+          createDebug.formatArgs.call(self, args);
+          const logFn = self.log || createDebug.log;
+          logFn.apply(self, args);
+        }
+        debug.namespace = namespace;
+        debug.useColors = createDebug.useColors();
+        debug.color = createDebug.selectColor(namespace);
+        debug.extend = extend;
+        debug.destroy = createDebug.destroy;
+        Object.defineProperty(debug, "enabled", {
+          enumerable: true,
+          configurable: false,
+          get: () => {
+            if (enableOverride !== null) {
+              return enableOverride;
+            }
+            if (namespacesCache !== createDebug.namespaces) {
+              namespacesCache = createDebug.namespaces;
+              enabledCache = createDebug.enabled(namespace);
+            }
+            return enabledCache;
+          },
+          set: (v) => {
+            enableOverride = v;
+          }
+        });
+        if (typeof createDebug.init === "function") {
+          createDebug.init(debug);
+        }
+        return debug;
+      }
+      function extend(namespace, delimiter) {
+        const newDebug = createDebug(this.namespace + (typeof delimiter === "undefined" ? ":" : delimiter) + namespace);
+        newDebug.log = this.log;
+        return newDebug;
+      }
+      function enable(namespaces) {
+        createDebug.save(namespaces);
+        createDebug.namespaces = namespaces;
+        createDebug.names = [];
+        createDebug.skips = [];
+        const split = (typeof namespaces === "string" ? namespaces : "").trim().replace(/\s+/g, ",").split(",").filter(Boolean);
+        for (const ns of split) {
+          if (ns[0] === "-") {
+            createDebug.skips.push(ns.slice(1));
+          } else {
+            createDebug.names.push(ns);
+          }
+        }
+      }
+      function matchesTemplate(search, template) {
+        let searchIndex = 0;
+        let templateIndex = 0;
+        let starIndex = -1;
+        let matchIndex = 0;
+        while (searchIndex < search.length) {
+          if (templateIndex < template.length && (template[templateIndex] === search[searchIndex] || template[templateIndex] === "*")) {
+            if (template[templateIndex] === "*") {
+              starIndex = templateIndex;
+              matchIndex = searchIndex;
+              templateIndex++;
+            } else {
+              searchIndex++;
+              templateIndex++;
+            }
+          } else if (starIndex !== -1) {
+            templateIndex = starIndex + 1;
+            matchIndex++;
+            searchIndex = matchIndex;
+          } else {
+            return false;
+          }
+        }
+        while (templateIndex < template.length && template[templateIndex] === "*") {
+          templateIndex++;
+        }
+        return templateIndex === template.length;
+      }
+      function disable() {
+        const namespaces = [
+          ...createDebug.names,
+          ...createDebug.skips.map((namespace) => "-" + namespace)
+        ].join(",");
+        createDebug.enable("");
+        return namespaces;
+      }
+      function enabled(name) {
+        for (const skip of createDebug.skips) {
+          if (matchesTemplate(name, skip)) {
+            return false;
+          }
+        }
+        for (const ns of createDebug.names) {
+          if (matchesTemplate(name, ns)) {
+            return true;
+          }
+        }
+        return false;
+      }
+      function coerce(val) {
+        if (val instanceof Error) {
+          return val.stack || val.message;
+        }
+        return val;
+      }
+      function destroy() {
+        console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`.");
+      }
+      createDebug.enable(createDebug.load());
+      return createDebug;
+    }
+    module2.exports = setup;
+  }
+});
+
+// node_modules/debug/src/browser.js
+var require_browser = __commonJS({
+  "node_modules/debug/src/browser.js"(exports2, module2) {
+    "use strict";
+    exports2.formatArgs = formatArgs;
+    exports2.save = save;
+    exports2.load = load;
+    exports2.useColors = useColors;
+    exports2.storage = localstorage();
+    exports2.destroy = /* @__PURE__ */ (() => {
+      let warned = false;
+      return () => {
+        if (!warned) {
+          warned = true;
+          console.warn("Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`.");
+        }
+      };
+    })();
+    exports2.colors = [
+      "#0000CC",
+      "#0000FF",
+      "#0033CC",
+      "#0033FF",
+      "#0066CC",
+      "#0066FF",
+      "#0099CC",
+      "#0099FF",
+      "#00CC00",
+      "#00CC33",
+      "#00CC66",
+      "#00CC99",
+      "#00CCCC",
+      "#00CCFF",
+      "#3300CC",
+      "#3300FF",
+      "#3333CC",
+      "#3333FF",
+      "#3366CC",
+      "#3366FF",
+      "#3399CC",
+      "#3399FF",
+      "#33CC00",
+      "#33CC33",
+      "#33CC66",
+      "#33CC99",
+      "#33CCCC",
+      "#33CCFF",
+      "#6600CC",
+      "#6600FF",
+      "#6633CC",
+      "#6633FF",
+      "#66CC00",
+      "#66CC33",
+      "#9900CC",
+      "#9900FF",
+      "#9933CC",
+      "#9933FF",
+      "#99CC00",
+      "#99CC33",
+      "#CC0000",
+      "#CC0033",
+      "#CC0066",
+      "#CC0099",
+      "#CC00CC",
+      "#CC00FF",
+      "#CC3300",
+      "#CC3333",
+      "#CC3366",
+      "#CC3399",
+      "#CC33CC",
+      "#CC33FF",
+      "#CC6600",
+      "#CC6633",
+      "#CC9900",
+      "#CC9933",
+      "#CCCC00",
+      "#CCCC33",
+      "#FF0000",
+      "#FF0033",
+      "#FF0066",
+      "#FF0099",
+      "#FF00CC",
+      "#FF00FF",
+      "#FF3300",
+      "#FF3333",
+      "#FF3366",
+      "#FF3399",
+      "#FF33CC",
+      "#FF33FF",
+      "#FF6600",
+      "#FF6633",
+      "#FF9900",
+      "#FF9933",
+      "#FFCC00",
+      "#FFCC33"
+    ];
+    function useColors() {
+      if (typeof window !== "undefined" && window.process && (window.process.type === "renderer" || window.process.__nwjs)) {
+        return true;
+      }
+      if (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/(edge|trident)\/(\d+)/)) {
+        return false;
+      }
+      let m;
+      return typeof document !== "undefined" && document.documentElement && document.documentElement.style && document.documentElement.style.WebkitAppearance || // Is firebug? http://stackoverflow.com/a/398120/376773
+      typeof window !== "undefined" && window.console && (window.console.firebug || window.console.exception && window.console.table) || // Is firefox >= v31?
+      // https://developer.mozilla.org/en-US/docs/Tools/Web_Console#Styling_messages
+      typeof navigator !== "undefined" && navigator.userAgent && (m = navigator.userAgent.toLowerCase().match(/firefox\/(\d+)/)) && parseInt(m[1], 10) >= 31 || // Double check webkit in userAgent just in case we are in a worker
+      typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/applewebkit\/(\d+)/);
+    }
+    function formatArgs(args) {
+      args[0] = (this.useColors ? "%c" : "") + this.namespace + (this.useColors ? " %c" : " ") + args[0] + (this.useColors ? "%c " : " ") + "+" + module2.exports.humanize(this.diff);
+      if (!this.useColors) {
+        return;
+      }
+      const c = "color: " + this.color;
+      args.splice(1, 0, c, "color: inherit");
+      let index = 0;
+      let lastC = 0;
+      args[0].replace(/%[a-zA-Z%]/g, (match) => {
+        if (match === "%%") {
+          return;
+        }
+        index++;
+        if (match === "%c") {
+          lastC = index;
+        }
+      });
+      args.splice(lastC, 0, c);
+    }
+    exports2.log = console.debug || console.log || (() => {
+    });
+    function save(namespaces) {
+      try {
+        if (namespaces) {
+          exports2.storage.setItem("debug", namespaces);
+        } else {
+          exports2.storage.removeItem("debug");
+        }
+      } catch (error) {
+      }
+    }
+    function load() {
+      let r;
+      try {
+        r = exports2.storage.getItem("debug") || exports2.storage.getItem("DEBUG");
+      } catch (error) {
+      }
+      if (!r && typeof process !== "undefined" && "env" in process) {
+        r = process.env.DEBUG;
+      }
+      return r;
+    }
+    function localstorage() {
+      try {
+        return localStorage;
+      } catch (error) {
+      }
+    }
+    module2.exports = require_common()(exports2);
+    var { formatters } = module2.exports;
+    formatters.j = function(v) {
+      try {
+        return JSON.stringify(v);
+      } catch (error) {
+        return "[UnexpectedJSONParseError]: " + error.message;
+      }
+    };
+  }
+});
+
+// node_modules/has-flag/index.js
+var require_has_flag = __commonJS({
+  "node_modules/has-flag/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = (flag, argv = process.argv) => {
+      const prefix = flag.startsWith("-") ? "" : flag.length === 1 ? "-" : "--";
+      const position = argv.indexOf(prefix + flag);
+      const terminatorPosition = argv.indexOf("--");
+      return position !== -1 && (terminatorPosition === -1 || position < terminatorPosition);
+    };
+  }
+});
+
+// node_modules/supports-color/index.js
+var require_supports_color = __commonJS({
+  "node_modules/supports-color/index.js"(exports2, module2) {
+    "use strict";
+    var os = require("os");
+    var tty = require("tty");
+    var hasFlag = require_has_flag();
+    var { env: env2 } = process;
+    var forceColor;
+    if (hasFlag("no-color") || hasFlag("no-colors") || hasFlag("color=false") || hasFlag("color=never")) {
+      forceColor = 0;
+    } else if (hasFlag("color") || hasFlag("colors") || hasFlag("color=true") || hasFlag("color=always")) {
+      forceColor = 1;
+    }
+    if ("FORCE_COLOR" in env2) {
+      if (env2.FORCE_COLOR === "true") {
+        forceColor = 1;
+      } else if (env2.FORCE_COLOR === "false") {
+        forceColor = 0;
+      } else {
+        forceColor = env2.FORCE_COLOR.length === 0 ? 1 : Math.min(parseInt(env2.FORCE_COLOR, 10), 3);
+      }
+    }
+    function translateLevel(level) {
+      if (level === 0) {
+        return false;
+      }
+      return {
+        level,
+        hasBasic: true,
+        has256: level >= 2,
+        has16m: level >= 3
+      };
+    }
+    function supportsColor(haveStream, streamIsTTY) {
+      if (forceColor === 0) {
+        return 0;
+      }
+      if (hasFlag("color=16m") || hasFlag("color=full") || hasFlag("color=truecolor")) {
+        return 3;
+      }
+      if (hasFlag("color=256")) {
+        return 2;
+      }
+      if (haveStream && !streamIsTTY && forceColor === void 0) {
+        return 0;
+      }
+      const min = forceColor || 0;
+      if (env2.TERM === "dumb") {
+        return min;
+      }
+      if (process.platform === "win32") {
+        const osRelease = os.release().split(".");
+        if (Number(osRelease[0]) >= 10 && Number(osRelease[2]) >= 10586) {
+          return Number(osRelease[2]) >= 14931 ? 3 : 2;
+        }
+        return 1;
+      }
+      if ("CI" in env2) {
+        if (["TRAVIS", "CIRCLECI", "APPVEYOR", "GITLAB_CI", "GITHUB_ACTIONS", "BUILDKITE"].some((sign) => sign in env2) || env2.CI_NAME === "codeship") {
+          return 1;
+        }
+        return min;
+      }
+      if ("TEAMCITY_VERSION" in env2) {
+        return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(env2.TEAMCITY_VERSION) ? 1 : 0;
+      }
+      if (env2.COLORTERM === "truecolor") {
+        return 3;
+      }
+      if ("TERM_PROGRAM" in env2) {
+        const version = parseInt((env2.TERM_PROGRAM_VERSION || "").split(".")[0], 10);
+        switch (env2.TERM_PROGRAM) {
+          case "iTerm.app":
+            return version >= 3 ? 3 : 2;
+          case "Apple_Terminal":
+            return 2;
+        }
+      }
+      if (/-256(color)?$/i.test(env2.TERM)) {
+        return 2;
+      }
+      if (/^screen|^xterm|^vt100|^vt220|^rxvt|color|ansi|cygwin|linux/i.test(env2.TERM)) {
+        return 1;
+      }
+      if ("COLORTERM" in env2) {
+        return 1;
+      }
+      return min;
+    }
+    function getSupportLevel(stream) {
+      const level = supportsColor(stream, stream && stream.isTTY);
+      return translateLevel(level);
+    }
+    module2.exports = {
+      supportsColor: getSupportLevel,
+      stdout: translateLevel(supportsColor(true, tty.isatty(1))),
+      stderr: translateLevel(supportsColor(true, tty.isatty(2)))
+    };
+  }
+});
+
+// node_modules/debug/src/node.js
+var require_node2 = __commonJS({
+  "node_modules/debug/src/node.js"(exports2, module2) {
+    "use strict";
+    var tty = require("tty");
+    var util = require("util");
+    exports2.init = init;
+    exports2.log = log;
+    exports2.formatArgs = formatArgs;
+    exports2.save = save;
+    exports2.load = load;
+    exports2.useColors = useColors;
+    exports2.destroy = util.deprecate(
+      () => {
+      },
+      "Instance method `debug.destroy()` is deprecated and no longer does anything. It will be removed in the next major version of `debug`."
+    );
+    exports2.colors = [6, 2, 3, 4, 5, 1];
+    try {
+      const supportsColor = require_supports_color();
+      if (supportsColor && (supportsColor.stderr || supportsColor).level >= 2) {
+        exports2.colors = [
+          20,
+          21,
+          26,
+          27,
+          32,
+          33,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          56,
+          57,
+          62,
+          63,
+          68,
+          69,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          92,
+          93,
+          98,
+          99,
+          112,
+          113,
+          128,
+          129,
+          134,
+          135,
+          148,
+          149,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          178,
+          179,
+          184,
+          185,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          214,
+          215,
+          220,
+          221
+        ];
+      }
+    } catch (error) {
+    }
+    exports2.inspectOpts = Object.keys(process.env).filter((key) => {
+      return /^debug_/i.test(key);
+    }).reduce((obj, key) => {
+      const prop = key.substring(6).toLowerCase().replace(/_([a-z])/g, (_, k) => {
+        return k.toUpperCase();
+      });
+      let val = process.env[key];
+      if (/^(yes|on|true|enabled)$/i.test(val)) {
+        val = true;
+      } else if (/^(no|off|false|disabled)$/i.test(val)) {
+        val = false;
+      } else if (val === "null") {
+        val = null;
+      } else {
+        val = Number(val);
+      }
+      obj[prop] = val;
+      return obj;
+    }, {});
+    function useColors() {
+      return "colors" in exports2.inspectOpts ? Boolean(exports2.inspectOpts.colors) : tty.isatty(process.stderr.fd);
+    }
+    function formatArgs(args) {
+      const { namespace: name, useColors: useColors2 } = this;
+      if (useColors2) {
+        const c = this.color;
+        const colorCode = "\x1B[3" + (c < 8 ? c : "8;5;" + c);
+        const prefix = `  ${colorCode};1m${name} \x1B[0m`;
+        args[0] = prefix + args[0].split("\n").join("\n" + prefix);
+        args.push(colorCode + "m+" + module2.exports.humanize(this.diff) + "\x1B[0m");
+      } else {
+        args[0] = getDate() + name + " " + args[0];
+      }
+    }
+    function getDate() {
+      if (exports2.inspectOpts.hideDate) {
+        return "";
+      }
+      return (/* @__PURE__ */ new Date()).toISOString() + " ";
+    }
+    function log(...args) {
+      return process.stderr.write(util.formatWithOptions(exports2.inspectOpts, ...args) + "\n");
+    }
+    function save(namespaces) {
+      if (namespaces) {
+        process.env.DEBUG = namespaces;
+      } else {
+        delete process.env.DEBUG;
+      }
+    }
+    function load() {
+      return process.env.DEBUG;
+    }
+    function init(debug) {
+      debug.inspectOpts = {};
+      const keys = Object.keys(exports2.inspectOpts);
+      for (let i = 0; i < keys.length; i++) {
+        debug.inspectOpts[keys[i]] = exports2.inspectOpts[keys[i]];
+      }
+    }
+    module2.exports = require_common()(exports2);
+    var { formatters } = module2.exports;
+    formatters.o = function(v) {
+      this.inspectOpts.colors = this.useColors;
+      return util.inspect(v, this.inspectOpts).split("\n").map((str) => str.trim()).join(" ");
+    };
+    formatters.O = function(v) {
+      this.inspectOpts.colors = this.useColors;
+      return util.inspect(v, this.inspectOpts);
+    };
+  }
+});
+
+// node_modules/debug/src/index.js
+var require_src = __commonJS({
+  "node_modules/debug/src/index.js"(exports2, module2) {
+    "use strict";
+    if (typeof process === "undefined" || process.type === "renderer" || process.browser === true || process.__nwjs) {
+      module2.exports = require_browser();
+    } else {
+      module2.exports = require_node2();
+    }
+  }
+});
+
+// node_modules/web-push/node_modules/agent-base/dist/helpers.js
+var require_helpers = __commonJS({
+  "node_modules/web-push/node_modules/agent-base/dist/helpers.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -15418,74 +14497,781 @@ var require_cjs = __commonJS({
       if (k2 === void 0) k2 = k;
       o[k2] = m[k];
     }));
+    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    });
+    var __importStar = exports2 && exports2.__importStar || function(mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null) {
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+      }
+      __setModuleDefault(result, mod);
+      return result;
+    };
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.req = exports2.json = exports2.toBuffer = void 0;
+    var http2 = __importStar(require("http"));
+    var https2 = __importStar(require("https"));
+    async function toBuffer(stream) {
+      let length = 0;
+      const chunks = [];
+      for await (const chunk of stream) {
+        length += chunk.length;
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks, length);
+    }
+    exports2.toBuffer = toBuffer;
+    async function json(stream) {
+      const buf = await toBuffer(stream);
+      const str = buf.toString("utf8");
+      try {
+        return JSON.parse(str);
+      } catch (_err) {
+        const err = _err;
+        err.message += ` (input: ${str})`;
+        throw err;
+      }
+    }
+    exports2.json = json;
+    function req(url, opts = {}) {
+      const href = typeof url === "string" ? url : url.href;
+      const req2 = (href.startsWith("https:") ? https2 : http2).request(url, opts);
+      const promise = new Promise((resolve, reject) => {
+        req2.once("response", resolve).once("error", reject).end();
+      });
+      req2.then = promise.then.bind(promise);
+      return req2;
+    }
+    exports2.req = req;
+  }
+});
+
+// node_modules/web-push/node_modules/agent-base/dist/index.js
+var require_dist = __commonJS({
+  "node_modules/web-push/node_modules/agent-base/dist/index.js"(exports2) {
+    "use strict";
+    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    }));
+    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    });
+    var __importStar = exports2 && exports2.__importStar || function(mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null) {
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+      }
+      __setModuleDefault(result, mod);
+      return result;
+    };
     var __exportStar = exports2 && exports2.__exportStar || function(m, exports3) {
       for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports3, p)) __createBinding(exports3, m, p);
+    };
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.Agent = void 0;
+    var net = __importStar(require("net"));
+    var http2 = __importStar(require("http"));
+    var https_1 = require("https");
+    __exportStar(require_helpers(), exports2);
+    var INTERNAL = /* @__PURE__ */ Symbol("AgentBaseInternalState");
+    var Agent = class extends http2.Agent {
+      constructor(opts) {
+        super(opts);
+        this[INTERNAL] = {};
+      }
+      /**
+       * Determine whether this is an `http` or `https` request.
+       */
+      isSecureEndpoint(options) {
+        if (options) {
+          if (typeof options.secureEndpoint === "boolean") {
+            return options.secureEndpoint;
+          }
+          if (typeof options.protocol === "string") {
+            return options.protocol === "https:";
+          }
+        }
+        const { stack } = new Error();
+        if (typeof stack !== "string")
+          return false;
+        return stack.split("\n").some((l) => l.indexOf("(https.js:") !== -1 || l.indexOf("node:https:") !== -1);
+      }
+      // In order to support async signatures in `connect()` and Node's native
+      // connection pooling in `http.Agent`, the array of sockets for each origin
+      // has to be updated synchronously. This is so the length of the array is
+      // accurate when `addRequest()` is next called. We achieve this by creating a
+      // fake socket and adding it to `sockets[origin]` and incrementing
+      // `totalSocketCount`.
+      incrementSockets(name) {
+        if (this.maxSockets === Infinity && this.maxTotalSockets === Infinity) {
+          return null;
+        }
+        if (!this.sockets[name]) {
+          this.sockets[name] = [];
+        }
+        const fakeSocket = new net.Socket({ writable: false });
+        this.sockets[name].push(fakeSocket);
+        this.totalSocketCount++;
+        return fakeSocket;
+      }
+      decrementSockets(name, socket) {
+        if (!this.sockets[name] || socket === null) {
+          return;
+        }
+        const sockets = this.sockets[name];
+        const index = sockets.indexOf(socket);
+        if (index !== -1) {
+          sockets.splice(index, 1);
+          this.totalSocketCount--;
+          if (sockets.length === 0) {
+            delete this.sockets[name];
+          }
+        }
+      }
+      // In order to properly update the socket pool, we need to call `getName()` on
+      // the core `https.Agent` if it is a secureEndpoint.
+      getName(options) {
+        const secureEndpoint = this.isSecureEndpoint(options);
+        if (secureEndpoint) {
+          return https_1.Agent.prototype.getName.call(this, options);
+        }
+        return super.getName(options);
+      }
+      createSocket(req, options, cb) {
+        const connectOpts = {
+          ...options,
+          secureEndpoint: this.isSecureEndpoint(options)
+        };
+        const name = this.getName(connectOpts);
+        const fakeSocket = this.incrementSockets(name);
+        Promise.resolve().then(() => this.connect(req, connectOpts)).then((socket) => {
+          this.decrementSockets(name, fakeSocket);
+          if (socket instanceof http2.Agent) {
+            try {
+              return socket.addRequest(req, connectOpts);
+            } catch (err) {
+              return cb(err);
+            }
+          }
+          this[INTERNAL].currentSocket = socket;
+          super.createSocket(req, options, cb);
+        }, (err) => {
+          this.decrementSockets(name, fakeSocket);
+          cb(err);
+        });
+      }
+      createConnection() {
+        const socket = this[INTERNAL].currentSocket;
+        this[INTERNAL].currentSocket = void 0;
+        if (!socket) {
+          throw new Error("No socket was returned in the `connect()` function");
+        }
+        return socket;
+      }
+      get defaultPort() {
+        return this[INTERNAL].defaultPort ?? (this.protocol === "https:" ? 443 : 80);
+      }
+      set defaultPort(v) {
+        if (this[INTERNAL]) {
+          this[INTERNAL].defaultPort = v;
+        }
+      }
+      get protocol() {
+        return this[INTERNAL].protocol ?? (this.isSecureEndpoint() ? "https:" : "http:");
+      }
+      set protocol(v) {
+        if (this[INTERNAL]) {
+          this[INTERNAL].protocol = v;
+        }
+      }
+    };
+    exports2.Agent = Agent;
+  }
+});
+
+// node_modules/web-push/node_modules/https-proxy-agent/dist/parse-proxy-response.js
+var require_parse_proxy_response = __commonJS({
+  "node_modules/web-push/node_modules/https-proxy-agent/dist/parse-proxy-response.js"(exports2) {
+    "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.parseProxyResponse = void 0;
+    var debug_1 = __importDefault(require_src());
+    var debug = (0, debug_1.default)("https-proxy-agent:parse-proxy-response");
+    function parseProxyResponse(socket) {
+      return new Promise((resolve, reject) => {
+        let buffersLength = 0;
+        const buffers = [];
+        function read() {
+          const b = socket.read();
+          if (b)
+            ondata(b);
+          else
+            socket.once("readable", read);
+        }
+        function cleanup() {
+          socket.removeListener("end", onend);
+          socket.removeListener("error", onerror);
+          socket.removeListener("readable", read);
+        }
+        function onend() {
+          cleanup();
+          debug("onend");
+          reject(new Error("Proxy connection ended before receiving CONNECT response"));
+        }
+        function onerror(err) {
+          cleanup();
+          debug("onerror %o", err);
+          reject(err);
+        }
+        function ondata(b) {
+          buffers.push(b);
+          buffersLength += b.length;
+          const buffered = Buffer.concat(buffers, buffersLength);
+          const endOfHeaders = buffered.indexOf("\r\n\r\n");
+          if (endOfHeaders === -1) {
+            debug("have not received end of HTTP headers yet...");
+            read();
+            return;
+          }
+          const headerParts = buffered.slice(0, endOfHeaders).toString("ascii").split("\r\n");
+          const firstLine = headerParts.shift();
+          if (!firstLine) {
+            socket.destroy();
+            return reject(new Error("No header received from proxy CONNECT response"));
+          }
+          const firstLineParts = firstLine.split(" ");
+          const statusCode = +firstLineParts[1];
+          const statusText = firstLineParts.slice(2).join(" ");
+          const headers = {};
+          for (const header of headerParts) {
+            if (!header)
+              continue;
+            const firstColon = header.indexOf(":");
+            if (firstColon === -1) {
+              socket.destroy();
+              return reject(new Error(`Invalid header from proxy CONNECT response: "${header}"`));
+            }
+            const key = header.slice(0, firstColon).toLowerCase();
+            const value = header.slice(firstColon + 1).trimStart();
+            const current = headers[key];
+            if (typeof current === "string") {
+              headers[key] = [current, value];
+            } else if (Array.isArray(current)) {
+              current.push(value);
+            } else {
+              headers[key] = value;
+            }
+          }
+          debug("got proxy server response: %o %o", firstLine, headers);
+          cleanup();
+          resolve({
+            connect: {
+              statusCode,
+              statusText,
+              headers
+            },
+            buffered
+          });
+        }
+        socket.on("error", onerror);
+        socket.on("end", onend);
+        read();
+      });
+    }
+    exports2.parseProxyResponse = parseProxyResponse;
+  }
+});
+
+// node_modules/web-push/node_modules/https-proxy-agent/dist/index.js
+var require_dist2 = __commonJS({
+  "node_modules/web-push/node_modules/https-proxy-agent/dist/index.js"(exports2) {
+    "use strict";
+    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    }));
+    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    });
+    var __importStar = exports2 && exports2.__importStar || function(mod) {
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null) {
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+      }
+      __setModuleDefault(result, mod);
+      return result;
     };
     var __importDefault = exports2 && exports2.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.default = void 0;
-    var client_1 = require_client();
-    Object.defineProperty(exports2, "default", { enumerable: true, get: function() {
-      return __importDefault(client_1).default;
-    } });
-    __exportStar(require_client(), exports2);
-    __exportStar(require_client_v1(), exports2);
-    __exportStar(require_client_v2(), exports2);
-    __exportStar(require_includes_v2_helper(), exports2);
-    __exportStar(require_client_v2_labs(), exports2);
-    __exportStar(require_types(), exports2);
-    __exportStar(require_paginators(), exports2);
-    __exportStar(require_TweetStream(), exports2);
-    __exportStar(require_settings(), exports2);
+    exports2.HttpsProxyAgent = void 0;
+    var net = __importStar(require("net"));
+    var tls = __importStar(require("tls"));
+    var assert_1 = __importDefault(require("assert"));
+    var debug_1 = __importDefault(require_src());
+    var agent_base_1 = require_dist();
+    var url_1 = require("url");
+    var parse_proxy_response_1 = require_parse_proxy_response();
+    var debug = (0, debug_1.default)("https-proxy-agent");
+    var setServernameFromNonIpHost = (options) => {
+      if (options.servername === void 0 && options.host && !net.isIP(options.host)) {
+        return {
+          ...options,
+          servername: options.host
+        };
+      }
+      return options;
+    };
+    var HttpsProxyAgent = class extends agent_base_1.Agent {
+      constructor(proxy, opts) {
+        super(opts);
+        this.options = { path: void 0 };
+        this.proxy = typeof proxy === "string" ? new url_1.URL(proxy) : proxy;
+        this.proxyHeaders = opts?.headers ?? {};
+        debug("Creating new HttpsProxyAgent instance: %o", this.proxy.href);
+        const host = (this.proxy.hostname || this.proxy.host).replace(/^\[|\]$/g, "");
+        const port = this.proxy.port ? parseInt(this.proxy.port, 10) : this.proxy.protocol === "https:" ? 443 : 80;
+        this.connectOpts = {
+          // Attempt to negotiate http/1.1 for proxy servers that support http/2
+          ALPNProtocols: ["http/1.1"],
+          ...opts ? omit(opts, "headers") : null,
+          host,
+          port
+        };
+      }
+      /**
+       * Called when the node-core HTTP client library is creating a
+       * new HTTP request.
+       */
+      async connect(req, opts) {
+        const { proxy } = this;
+        if (!opts.host) {
+          throw new TypeError('No "host" provided');
+        }
+        let socket;
+        if (proxy.protocol === "https:") {
+          debug("Creating `tls.Socket`: %o", this.connectOpts);
+          socket = tls.connect(setServernameFromNonIpHost(this.connectOpts));
+        } else {
+          debug("Creating `net.Socket`: %o", this.connectOpts);
+          socket = net.connect(this.connectOpts);
+        }
+        const headers = typeof this.proxyHeaders === "function" ? this.proxyHeaders() : { ...this.proxyHeaders };
+        const host = net.isIPv6(opts.host) ? `[${opts.host}]` : opts.host;
+        let payload = `CONNECT ${host}:${opts.port} HTTP/1.1\r
+`;
+        if (proxy.username || proxy.password) {
+          const auth = `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`;
+          headers["Proxy-Authorization"] = `Basic ${Buffer.from(auth).toString("base64")}`;
+        }
+        headers.Host = `${host}:${opts.port}`;
+        if (!headers["Proxy-Connection"]) {
+          headers["Proxy-Connection"] = this.keepAlive ? "Keep-Alive" : "close";
+        }
+        for (const name of Object.keys(headers)) {
+          payload += `${name}: ${headers[name]}\r
+`;
+        }
+        const proxyResponsePromise = (0, parse_proxy_response_1.parseProxyResponse)(socket);
+        socket.write(`${payload}\r
+`);
+        const { connect, buffered } = await proxyResponsePromise;
+        req.emit("proxyConnect", connect);
+        this.emit("proxyConnect", connect, req);
+        if (connect.statusCode === 200) {
+          req.once("socket", resume);
+          if (opts.secureEndpoint) {
+            debug("Upgrading socket connection to TLS");
+            return tls.connect({
+              ...omit(setServernameFromNonIpHost(opts), "host", "path", "port"),
+              socket
+            });
+          }
+          return socket;
+        }
+        socket.destroy();
+        const fakeSocket = new net.Socket({ writable: false });
+        fakeSocket.readable = true;
+        req.once("socket", (s) => {
+          debug("Replaying proxy buffer for failed request");
+          (0, assert_1.default)(s.listenerCount("data") > 0);
+          s.push(buffered);
+          s.push(null);
+        });
+        return fakeSocket;
+      }
+    };
+    HttpsProxyAgent.protocols = ["http", "https"];
+    exports2.HttpsProxyAgent = HttpsProxyAgent;
+    function resume(socket) {
+      socket.resume();
+    }
+    function omit(obj, ...keys) {
+      const ret = {};
+      let key;
+      for (key in obj) {
+        if (!keys.includes(key)) {
+          ret[key] = obj[key];
+        }
+      }
+      return ret;
+    }
   }
 });
 
-// src/notifications-stack/x-notifier.lambda.ts
-var x_notifier_lambda_exports = {};
-__export(x_notifier_lambda_exports, {
+// node_modules/web-push/src/web-push-lib.js
+var require_web_push_lib = __commonJS({
+  "node_modules/web-push/src/web-push-lib.js"(exports2, module2) {
+    "use strict";
+    var url = require("url");
+    var https2 = require("https");
+    var WebPushError2 = require_web_push_error();
+    var vapidHelper = require_vapid_helper();
+    var encryptionHelper = require_encryption_helper();
+    var webPushConstants = require_web_push_constants();
+    var urlBase64Helper = require_urlsafe_base64_helper();
+    var DEFAULT_TTL = 2419200;
+    var gcmAPIKey = "";
+    var vapidDetails;
+    function WebPushLib() {
+    }
+    WebPushLib.prototype.setGCMAPIKey = function(apiKey) {
+      if (apiKey === null) {
+        gcmAPIKey = null;
+        return;
+      }
+      if (typeof apiKey === "undefined" || typeof apiKey !== "string" || apiKey.length === 0) {
+        throw new Error("The GCM API Key should be a non-empty string or null.");
+      }
+      gcmAPIKey = apiKey;
+    };
+    WebPushLib.prototype.setVapidDetails = function(subject, publicKey, privateKey) {
+      if (arguments.length === 1 && arguments[0] === null) {
+        vapidDetails = null;
+        return;
+      }
+      vapidHelper.validateSubject(subject);
+      vapidHelper.validatePublicKey(publicKey);
+      vapidHelper.validatePrivateKey(privateKey);
+      vapidDetails = {
+        subject,
+        publicKey,
+        privateKey
+      };
+    };
+    WebPushLib.prototype.generateRequestDetails = function(subscription, payload, options) {
+      if (!subscription || !subscription.endpoint) {
+        throw new Error("You must pass in a subscription with at least an endpoint.");
+      }
+      if (typeof subscription.endpoint !== "string" || subscription.endpoint.length === 0) {
+        throw new Error("The subscription endpoint must be a string with a valid URL.");
+      }
+      if (payload) {
+        if (typeof subscription !== "object" || !subscription.keys || !subscription.keys.p256dh || !subscription.keys.auth) {
+          throw new Error("To send a message with a payload, the subscription must have 'auth' and 'p256dh' keys.");
+        }
+      }
+      let currentGCMAPIKey = gcmAPIKey;
+      let currentVapidDetails = vapidDetails;
+      let timeToLive = DEFAULT_TTL;
+      let extraHeaders = {};
+      let contentEncoding = webPushConstants.supportedContentEncodings.AES_128_GCM;
+      let urgency = webPushConstants.supportedUrgency.NORMAL;
+      let topic;
+      let proxy;
+      let agent;
+      let timeout;
+      if (options) {
+        const validOptionKeys = [
+          "headers",
+          "gcmAPIKey",
+          "vapidDetails",
+          "TTL",
+          "contentEncoding",
+          "urgency",
+          "topic",
+          "proxy",
+          "agent",
+          "timeout"
+        ];
+        const optionKeys = Object.keys(options);
+        for (let i = 0; i < optionKeys.length; i += 1) {
+          const optionKey = optionKeys[i];
+          if (!validOptionKeys.includes(optionKey)) {
+            throw new Error("'" + optionKey + "' is an invalid option. The valid options are ['" + validOptionKeys.join("', '") + "'].");
+          }
+        }
+        if (options.headers) {
+          extraHeaders = options.headers;
+          let duplicates = Object.keys(extraHeaders).filter(function(header) {
+            return typeof options[header] !== "undefined";
+          });
+          if (duplicates.length > 0) {
+            throw new Error("Duplicated headers defined [" + duplicates.join(",") + "]. Please either define the header in thetop level options OR in the 'headers' key.");
+          }
+        }
+        if (options.gcmAPIKey) {
+          currentGCMAPIKey = options.gcmAPIKey;
+        }
+        if (options.vapidDetails !== void 0) {
+          currentVapidDetails = options.vapidDetails;
+        }
+        if (options.TTL !== void 0) {
+          timeToLive = Number(options.TTL);
+          if (timeToLive < 0) {
+            throw new Error("TTL should be a number and should be at least 0");
+          }
+        }
+        if (options.contentEncoding) {
+          if (options.contentEncoding === webPushConstants.supportedContentEncodings.AES_128_GCM || options.contentEncoding === webPushConstants.supportedContentEncodings.AES_GCM) {
+            contentEncoding = options.contentEncoding;
+          } else {
+            throw new Error("Unsupported content encoding specified.");
+          }
+        }
+        if (options.urgency) {
+          if (options.urgency === webPushConstants.supportedUrgency.VERY_LOW || options.urgency === webPushConstants.supportedUrgency.LOW || options.urgency === webPushConstants.supportedUrgency.NORMAL || options.urgency === webPushConstants.supportedUrgency.HIGH) {
+            urgency = options.urgency;
+          } else {
+            throw new Error("Unsupported urgency specified.");
+          }
+        }
+        if (options.topic) {
+          if (!urlBase64Helper.validate(options.topic)) {
+            throw new Error("Unsupported characters set use the URL or filename-safe Base64 characters set");
+          }
+          if (options.topic.length > 32) {
+            throw new Error("use maximum of 32 characters from the URL or filename-safe Base64 characters set");
+          }
+          topic = options.topic;
+        }
+        if (options.proxy) {
+          if (typeof options.proxy === "string" || typeof options.proxy.host === "string") {
+            proxy = options.proxy;
+          } else {
+            console.warn("Attempt to use proxy option, but invalid type it should be a string or proxy options object.");
+          }
+        }
+        if (options.agent) {
+          if (options.agent instanceof https2.Agent) {
+            if (proxy) {
+              console.warn("Agent option will be ignored because proxy option is defined.");
+            }
+            agent = options.agent;
+          } else {
+            console.warn("Wrong type for the agent option, it should be an instance of https.Agent.");
+          }
+        }
+        if (typeof options.timeout === "number") {
+          timeout = options.timeout;
+        }
+      }
+      if (typeof timeToLive === "undefined") {
+        timeToLive = DEFAULT_TTL;
+      }
+      const requestDetails = {
+        method: "POST",
+        headers: {
+          TTL: timeToLive
+        }
+      };
+      Object.keys(extraHeaders).forEach(function(header) {
+        requestDetails.headers[header] = extraHeaders[header];
+      });
+      let requestPayload = null;
+      if (payload) {
+        const encrypted = encryptionHelper.encrypt(subscription.keys.p256dh, subscription.keys.auth, payload, contentEncoding);
+        requestDetails.headers["Content-Length"] = encrypted.cipherText.length;
+        requestDetails.headers["Content-Type"] = "application/octet-stream";
+        if (contentEncoding === webPushConstants.supportedContentEncodings.AES_128_GCM) {
+          requestDetails.headers["Content-Encoding"] = webPushConstants.supportedContentEncodings.AES_128_GCM;
+        } else if (contentEncoding === webPushConstants.supportedContentEncodings.AES_GCM) {
+          requestDetails.headers["Content-Encoding"] = webPushConstants.supportedContentEncodings.AES_GCM;
+          requestDetails.headers.Encryption = "salt=" + encrypted.salt;
+          requestDetails.headers["Crypto-Key"] = "dh=" + encrypted.localPublicKey.toString("base64url");
+        }
+        requestPayload = encrypted.cipherText;
+      } else {
+        requestDetails.headers["Content-Length"] = 0;
+      }
+      const isGCM = subscription.endpoint.startsWith("https://android.googleapis.com/gcm/send");
+      const isFCM = subscription.endpoint.startsWith("https://fcm.googleapis.com/fcm/send");
+      if (isGCM) {
+        if (!currentGCMAPIKey) {
+          console.warn("Attempt to send push notification to GCM endpoint, but no GCM key is defined. Please use setGCMApiKey() or add 'gcmAPIKey' as an option.");
+        } else {
+          requestDetails.headers.Authorization = "key=" + currentGCMAPIKey;
+        }
+      } else if (currentVapidDetails) {
+        const parsedUrl = url.parse(subscription.endpoint);
+        const audience = parsedUrl.protocol + "//" + parsedUrl.host;
+        const vapidHeaders = vapidHelper.getVapidHeaders(
+          audience,
+          currentVapidDetails.subject,
+          currentVapidDetails.publicKey,
+          currentVapidDetails.privateKey,
+          contentEncoding
+        );
+        requestDetails.headers.Authorization = vapidHeaders.Authorization;
+        if (contentEncoding === webPushConstants.supportedContentEncodings.AES_GCM) {
+          if (requestDetails.headers["Crypto-Key"]) {
+            requestDetails.headers["Crypto-Key"] += ";" + vapidHeaders["Crypto-Key"];
+          } else {
+            requestDetails.headers["Crypto-Key"] = vapidHeaders["Crypto-Key"];
+          }
+        }
+      } else if (isFCM && currentGCMAPIKey) {
+        requestDetails.headers.Authorization = "key=" + currentGCMAPIKey;
+      }
+      requestDetails.headers.Urgency = urgency;
+      if (topic) {
+        requestDetails.headers.Topic = topic;
+      }
+      requestDetails.body = requestPayload;
+      requestDetails.endpoint = subscription.endpoint;
+      if (proxy) {
+        requestDetails.proxy = proxy;
+      }
+      if (agent) {
+        requestDetails.agent = agent;
+      }
+      if (timeout) {
+        requestDetails.timeout = timeout;
+      }
+      return requestDetails;
+    };
+    WebPushLib.prototype.sendNotification = function(subscription, payload, options) {
+      let requestDetails;
+      try {
+        requestDetails = this.generateRequestDetails(subscription, payload, options);
+      } catch (err) {
+        return Promise.reject(err);
+      }
+      return new Promise(function(resolve, reject) {
+        const httpsOptions = {};
+        const urlParts = url.parse(requestDetails.endpoint);
+        httpsOptions.hostname = urlParts.hostname;
+        httpsOptions.port = urlParts.port;
+        httpsOptions.path = urlParts.path;
+        httpsOptions.headers = requestDetails.headers;
+        httpsOptions.method = requestDetails.method;
+        if (requestDetails.timeout) {
+          httpsOptions.timeout = requestDetails.timeout;
+        }
+        if (requestDetails.agent) {
+          httpsOptions.agent = requestDetails.agent;
+        }
+        if (requestDetails.proxy) {
+          const { HttpsProxyAgent } = require_dist2();
+          httpsOptions.agent = new HttpsProxyAgent(requestDetails.proxy);
+        }
+        const pushRequest = https2.request(httpsOptions, function(pushResponse) {
+          let responseText = "";
+          pushResponse.on("data", function(chunk) {
+            responseText += chunk;
+          });
+          pushResponse.on("end", function() {
+            if (pushResponse.statusCode < 200 || pushResponse.statusCode > 299) {
+              reject(new WebPushError2(
+                "Received unexpected response code",
+                pushResponse.statusCode,
+                pushResponse.headers,
+                responseText,
+                requestDetails.endpoint
+              ));
+            } else {
+              resolve({
+                statusCode: pushResponse.statusCode,
+                body: responseText,
+                headers: pushResponse.headers
+              });
+            }
+          });
+        });
+        if (requestDetails.timeout) {
+          pushRequest.on("timeout", function() {
+            pushRequest.destroy(new Error("Socket timeout"));
+          });
+        }
+        pushRequest.on("error", function(e) {
+          reject(e);
+        });
+        if (requestDetails.body) {
+          pushRequest.write(requestDetails.body);
+        }
+        pushRequest.end();
+      });
+    };
+    module2.exports = WebPushLib;
+  }
+});
+
+// node_modules/web-push/src/index.js
+var require_src2 = __commonJS({
+  "node_modules/web-push/src/index.js"(exports2, module2) {
+    "use strict";
+    var vapidHelper = require_vapid_helper();
+    var encryptionHelper = require_encryption_helper();
+    var WebPushLib = require_web_push_lib();
+    var WebPushError2 = require_web_push_error();
+    var WebPushConstants = require_web_push_constants();
+    var webPush = new WebPushLib();
+    module2.exports = {
+      WebPushError: WebPushError2,
+      supportedContentEncodings: WebPushConstants.supportedContentEncodings,
+      encrypt: encryptionHelper.encrypt,
+      getVapidHeaders: vapidHelper.getVapidHeaders,
+      generateVAPIDKeys: vapidHelper.generateVAPIDKeys,
+      setGCMAPIKey: webPush.setGCMAPIKey,
+      setVapidDetails: webPush.setVapidDetails,
+      generateRequestDetails: webPush.generateRequestDetails,
+      sendNotification: webPush.sendNotification.bind(webPush)
+    };
+  }
+});
+
+// src/notifications-stack/web-push-deliverer.lambda.ts
+var web_push_deliverer_lambda_exports = {};
+__export(web_push_deliverer_lambda_exports, {
+  TTL_SECONDS: () => TTL_SECONDS,
+  VAPID_SUBJECT: () => VAPID_SUBJECT,
+  composeNotification: () => composeNotification,
   handler: () => handler
 });
-module.exports = __toCommonJS(x_notifier_lambda_exports);
-
-// src/notifications-stack/messages.ts
-var MESSAGES = {
-  risingFlooded: [
-    "The ford is rising and may now be flooded, be careful if you drive through it.",
-    "Watch out! The ford may be flooded, but may be passable.",
-    "Be careful. The ford may be flooded, but may be passable.",
-    "Be cautious when driving through the ford as the water levels continue to rise and it may now be flooded.",
-    "Exercise caution when traversing the ford, which may now have become flooded due to rising water levels.",
-    "Drive cautiously through the ford as it may be flooded and the water levels are on the rise."
-  ],
-  risingImpassable: [
-    "The ford is rising and may now be impassable, you may want to find another route.",
-    "Due to the rising water levels, the ford might have become impassable; it's advisable to seek an alternative route.",
-    "The ford is likely to be impassable due to the rising water; consider finding an alternate path.",
-    "The ford may have become impassable, consider finding an alternative route.",
-    "Due to the rising water, the ford is likely to be impassable; it would be wise to explore alternative routes."
-  ],
-  droppingFlooded: [
-    "The ford is dropping and may be passable.",
-    "The water level at the ford is decreasing, potentially making it feasible to cross.",
-    "The ford's water level is receding, suggesting it may now be navigable.",
-    "The water level at the ford is decreasing, indicating that it might now be possible to pass through.",
-    "The ford's water level is diminishing, hinting at the possibility of it being traversable now."
-  ],
-  droppingClear: [
-    "The ford is dropping and is no longer flooding the road.",
-    "The water level at the ford is decreasing, and the road is no longer submerged.",
-    "The ford's water level is receding, and the road is now clear of flooding.",
-    "The water level at the ford is decreasing, and the road is no longer flooded.",
-    "The ford's water level is dropping, and the road is no longer submerged by flooding."
-  ]
-};
-function composePost(transition, website, random = Math.random) {
-  const options = MESSAGES[transition];
-  const text = options[Math.floor(random() * options.length)];
-  return website ? `${text} See ${website} for more details.` : text;
-}
+module.exports = __toCommonJS(web_push_deliverer_lambda_exports);
 
 // node_modules/@aws-lambda-powertools/logger/lib/esm/constants.js
 var LogJsonIndent = {
@@ -15914,7 +15700,7 @@ var middlewareOptions = {
   name: "addPowertoolsToUserAgent",
   tags: ["POWERTOOLS", "USER_AGENT"]
 };
-var isSdkClient = (client2) => typeof client2 === "object" && client2 !== null && "send" in client2 && typeof client2.send === "function" && "config" in client2 && client2.config !== void 0 && typeof client2.config === "object" && client2.config !== null && "middlewareStack" in client2 && client2.middlewareStack !== void 0 && typeof client2.middlewareStack === "object" && client2.middlewareStack !== null && "identify" in client2.middlewareStack && typeof client2.middlewareStack.identify === "function" && "addRelativeTo" in client2.middlewareStack && typeof client2.middlewareStack.addRelativeTo === "function";
+var isSdkClient = (client) => typeof client === "object" && client !== null && "send" in client && typeof client.send === "function" && "config" in client && client.config !== void 0 && typeof client.config === "object" && client.config !== null && "middlewareStack" in client && client.middlewareStack !== void 0 && typeof client.middlewareStack === "object" && client.middlewareStack !== null && "identify" in client.middlewareStack && typeof client.middlewareStack.identify === "function" && "addRelativeTo" in client.middlewareStack && typeof client.middlewareStack.addRelativeTo === "function";
 var customUserAgentMiddleware = (feature) => {
   return (next) => async (args) => {
     const existingUserAgent = args.request.headers["user-agent"] || "";
@@ -15939,13 +15725,13 @@ var hasPowertools = (middlewareStack) => {
   }
   return found;
 };
-var addUserAgentMiddleware = (client2, feature) => {
+var addUserAgentMiddleware = (client, feature) => {
   try {
-    if (isSdkClient(client2)) {
-      if (hasPowertools(client2.middlewareStack.identify())) {
+    if (isSdkClient(client)) {
+      if (hasPowertools(client.middlewareStack.identify())) {
         return;
       }
-      client2.middlewareStack.addRelativeTo(customUserAgentMiddleware(feature), middlewareOptions);
+      client.middlewareStack.addRelativeTo(customUserAgentMiddleware(feature), middlewareOptions);
     } else {
       throw new Error("The client provided does not match the expected interface");
     }
@@ -18770,56 +18556,47 @@ var Tracer = class extends Utility {
   }
 };
 
-// src/notifications-stack/powertools.ts
-var logger = new Logger({ serviceName: "x-notifier" });
-var tracer = new Tracer({ serviceName: "x-notifier" });
-
-// src/notifications-stack/x-client.ts
+// src/notifications-stack/web-push-deliverer.lambda.ts
+var import_client_dynamodb = require("@aws-sdk/client-dynamodb");
 var import_client_ssm = require("@aws-sdk/client-ssm");
-var import_twitter_api_v2 = __toESM(require_cjs());
-var ssmClient = tracer.captureAWSv3Client(new import_client_ssm.SSMClient({}));
-var client;
-async function getCredentials() {
-  const result = await ssmClient.send(
-    new import_client_ssm.GetParameterCommand({
-      Name: process.env.X_CREDENTIALS_PARAMETER,
-      WithDecryption: true
-    })
-  );
-  const credentials = JSON.parse(result.Parameter?.Value ?? "{}");
-  const missing = ["appKey", "appSecret", "accessToken", "accessSecret"].filter((key) => !credentials[key]);
-  if (missing.length) {
-    throw new Error(
-      `The X credentials parameter is missing ${missing.join(", ")}. Set it before turning posting on.`
-    );
-  }
-  return credentials;
-}
-async function getClient() {
-  if (!client) {
-    client = new import_twitter_api_v2.TwitterApi(await getCredentials());
-  }
-  return client;
-}
-async function withLimitsLogged(call) {
-  try {
-    return await call();
-  } catch (error) {
-    const { code, rateLimit } = error;
-    logger.warn("The X API call failed", { code, rateLimit });
-    throw error;
-  }
-}
-async function postToX(text) {
-  const xClient = await getClient();
-  const result = await withLimitsLogged(
-    () => xClient.readWrite.v2.post(
-      "tweets",
-      { text },
-      { fullResponse: true }
-    )
-  );
-  return { id: result.data.data.id, rateLimit: result.rateLimit };
+var import_web_push = __toESM(require_src2());
+
+// src/notifications-stack/messages.ts
+var MESSAGES = {
+  risingFlooded: [
+    "The ford is rising and may now be flooded, be careful if you drive through it.",
+    "Watch out! The ford may be flooded, but may be passable.",
+    "Be careful. The ford may be flooded, but may be passable.",
+    "Be cautious when driving through the ford as the water levels continue to rise and it may now be flooded.",
+    "Exercise caution when traversing the ford, which may now have become flooded due to rising water levels.",
+    "Drive cautiously through the ford as it may be flooded and the water levels are on the rise."
+  ],
+  risingImpassable: [
+    "The ford is rising and may now be impassable, you may want to find another route.",
+    "Due to the rising water levels, the ford might have become impassable; it's advisable to seek an alternative route.",
+    "The ford is likely to be impassable due to the rising water; consider finding an alternate path.",
+    "The ford may have become impassable, consider finding an alternative route.",
+    "Due to the rising water, the ford is likely to be impassable; it would be wise to explore alternative routes."
+  ],
+  droppingFlooded: [
+    "The ford is dropping and may be passable.",
+    "The water level at the ford is decreasing, potentially making it feasible to cross.",
+    "The ford's water level is receding, suggesting it may now be navigable.",
+    "The water level at the ford is decreasing, indicating that it might now be possible to pass through.",
+    "The ford's water level is diminishing, hinting at the possibility of it being traversable now."
+  ],
+  droppingClear: [
+    "The ford is dropping and is no longer flooding the road.",
+    "The water level at the ford is decreasing, and the road is no longer submerged.",
+    "The ford's water level is receding, and the road is now clear of flooding.",
+    "The water level at the ford is decreasing, and the road is no longer flooded.",
+    "The ford's water level is dropping, and the road is no longer submerged by flooding."
+  ]
+};
+function composePost(transition, website, random = Math.random) {
+  const options = MESSAGES[transition];
+  const text = options[Math.floor(random() * options.length)];
+  return website ? `${text} See ${website} for more details.` : text;
 }
 
 // src/storage-stack/stations.ts
@@ -18866,18 +18643,130 @@ function parseStations(json) {
   return validateStations(JSON.parse(json));
 }
 
-// src/notifications-stack/x-notifier.lambda.ts
-async function postAnnouncement(announcement, website) {
-  const text = composePost(announcement.transition, website);
-  if (process.env.MODE !== "post") {
-    logger.info("Would post (log mode)", {
-      transition: announcement.transition,
-      text
+// src/notifications-stack/web-push-deliverer.lambda.ts
+var logger = new Logger({ serviceName: "web-push-deliverer" });
+var tracer = new Tracer({ serviceName: "web-push-deliverer" });
+var dynamoDbClient = tracer.captureAWSv3Client(new import_client_dynamodb.DynamoDBClient({}));
+var ssmClient = tracer.captureAWSv3Client(new import_client_ssm.SSMClient({}));
+var VAPID_SUBJECT = "https://kenilworthford.com";
+var TTL_SECONDS = 6 * 60 * 60;
+var CONCURRENCY = 10;
+var vapidKeys;
+async function getVapidKeys() {
+  if (!vapidKeys) {
+    const result = await ssmClient.send(
+      new import_client_ssm.GetParameterCommand({
+        Name: process.env.VAPID_KEYS_PARAMETER,
+        WithDecryption: true
+      })
+    );
+    const keys = JSON.parse(result.Parameter?.Value ?? "{}");
+    if (!keys.publicKey || !keys.privateKey) {
+      throw new Error("The VAPID keys parameter needs publicKey and privateKey");
+    }
+    vapidKeys = keys;
+  }
+  return vapidKeys;
+}
+async function getSubscriptions() {
+  const subscriptions = [];
+  let startKey;
+  do {
+    const page = await dynamoDbClient.send(
+      new import_client_dynamodb.ScanCommand({
+        TableName: process.env.SUBSCRIPTIONS_TABLE,
+        ExclusiveStartKey: startKey
+      })
+    );
+    for (const item of page.Items ?? []) {
+      if (item.id?.S && item.endpoint?.S && item.p256dh?.S && item.auth?.S) {
+        subscriptions.push({
+          id: item.id.S,
+          endpoint: item.endpoint.S,
+          keys: { p256dh: item.p256dh.S, auth: item.auth.S }
+        });
+      }
+    }
+    startKey = page.LastEvaluatedKey;
+  } while (startKey);
+  return subscriptions;
+}
+function composeNotification(announcement, website, random) {
+  const station = announcement.station.charAt(0).toUpperCase() + announcement.station.slice(1);
+  return {
+    title: `${station} ford: ${announcement.state}`,
+    // No "See ... for more details": tapping the notification opens the site
+    body: composePost(announcement.transition, void 0, random),
+    url: website,
+    tag: announcement.station,
+    state: announcement.state,
+    announcementId: announcement.id
+  };
+}
+async function send(subscription, payload, topic, keys) {
+  try {
+    await import_web_push.default.sendNotification(
+      { endpoint: subscription.endpoint, keys: subscription.keys },
+      payload,
+      {
+        TTL: TTL_SECONDS,
+        topic,
+        urgency: "high",
+        vapidDetails: { subject: VAPID_SUBJECT, ...keys }
+      }
+    );
+    return "sent";
+  } catch (error) {
+    const statusCode = error instanceof import_web_push.WebPushError ? error.statusCode : void 0;
+    if (statusCode === 404 || statusCode === 410) {
+      await dynamoDbClient.send(
+        new import_client_dynamodb.DeleteItemCommand({
+          TableName: process.env.SUBSCRIPTIONS_TABLE,
+          Key: { id: { S: subscription.id } }
+        })
+      );
+      logger.info("Removed a subscription that has gone", { id: subscription.id, statusCode });
+      return "gone";
+    }
+    if (statusCode === 400 || statusCode === 403 || statusCode === 413) {
+      logger.warn("A push service refused a notification", { id: subscription.id, statusCode });
+      return "rejected";
+    }
+    logger.warn("Sending a notification failed", {
+      id: subscription.id,
+      statusCode,
+      errorName: error.name
     });
+    return "failed";
+  }
+}
+async function sendAll(subscriptions, sendOne) {
+  const counts = { sent: 0, gone: 0, rejected: 0, failed: 0 };
+  let next = 0;
+  const worker = async () => {
+    while (next < subscriptions.length) {
+      counts[await sendOne(subscriptions[next++])]++;
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  return counts;
+}
+async function deliver(announcement, website) {
+  const subscriptions = await getSubscriptions();
+  if (subscriptions.length === 0) {
+    logger.info("No subscriptions to deliver to");
     return;
   }
-  const { id, rateLimit } = await postToX(text);
-  logger.info("Posted to X", { transition: announcement.transition, id, rateLimit });
+  const keys = await getVapidKeys();
+  const payload = JSON.stringify(composeNotification(announcement, website));
+  const counts = await sendAll(
+    subscriptions,
+    (subscription) => send(subscription, payload, announcement.station, keys)
+  );
+  logger.info("Delivered", { subscriptions: subscriptions.length, ...counts });
+  if (counts.failed > 0) {
+    throw new Error(`${counts.failed} of ${subscriptions.length} sends failed`);
+  }
 }
 async function handler(event, context) {
   if (context) {
@@ -18895,32 +18784,40 @@ async function handler(event, context) {
     try {
       announcement = JSON.parse(record.body);
     } catch {
-      logger.warn("Ignoring a message that is not JSON", {
+      logger.warn("Ignoring a message that is not JSON", { messageId: record.messageId });
+      continue;
+    }
+    if (!Object.hasOwn(MESSAGES, announcement.transition)) {
+      logger.warn("Ignoring a message that is not an announcement", {
         messageId: record.messageId
       });
       continue;
     }
     logger.appendKeys({ station: announcement.station, announcementId: announcement.id });
     try {
-      await postAnnouncement(announcement, websites.get(announcement.station));
+      await deliver(announcement, websites.get(announcement.station));
     } catch (error) {
-      logger.error("Posting failed for announcement", { error });
+      logger.error("Delivering failed for announcement", { error });
       failedMessageIds.push(record.messageId);
     } finally {
       logger.removeKeys(["station", "announcementId"]);
     }
   }
   return {
-    batchItemFailures: failedMessageIds.map((itemIdentifier) => ({
-      itemIdentifier
-    }))
+    batchItemFailures: failedMessageIds.map((itemIdentifier) => ({ itemIdentifier }))
   };
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  TTL_SECONDS,
+  VAPID_SUBJECT,
+  composeNotification,
   handler
 });
 /*! Bundled license information:
+
+safe-buffer/index.js:
+  (*! safe-buffer. MIT License. Feross Aboukhadijeh <https://feross.org/opensource> *)
 
 @aws-lambda-powertools/commons/lib/esm/awsSdkUtils.js:
 @aws-lambda-powertools/tracer/lib/esm/Tracer.js:
