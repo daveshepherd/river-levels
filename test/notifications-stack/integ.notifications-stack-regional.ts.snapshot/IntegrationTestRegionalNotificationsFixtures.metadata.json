@@ -13,6 +13,34 @@
       }
     }
   ],
+  "/IntegrationTestRegionalNotificationsFixtures/notifier-state": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": true
+        }
+      }
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsFixtures/push-subscriptions": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": true
+        }
+      }
+    }
+  ],
   "/IntegrationTestRegionalNotificationsFixtures/BootstrapVersion": [
     {
       "type": "aws:cdk:logicalId",
@@ -41,10 +69,34 @@
       }
     }
   ],
+  "/IntegrationTestRegionalNotificationsFixtures/notifier-state/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "notifierstateEF9F54ED"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsFixtures/push-subscriptions/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "pushsubscriptionsFF38FC72"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsFixtures/Publish/Output{\"Ref\":\"notifierstateEF9F54ED\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefnotifierstateEF9F54ED40823312"
+    }
+  ],
   "/IntegrationTestRegionalNotificationsFixtures/Publish/Output{\"Ref\":\"stationstatusA5DBC6CC\"}": [
     {
       "type": "aws:cdk:logicalId",
       "data": "PublishOutputRefstationstatusA5DBC6CCC965AB53"
+    }
+  ],
+  "/IntegrationTestRegionalNotificationsFixtures/Publish/Output{\"Ref\":\"pushsubscriptionsFF38FC72\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefpushsubscriptionsFF38FC72EAE2230E"
     }
   ],
   "/IntegrationTestRegionalNotificationsFixtures/station-status/Policy/Resource": [

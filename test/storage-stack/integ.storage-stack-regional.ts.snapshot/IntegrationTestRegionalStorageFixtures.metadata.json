@@ -1,0 +1,51 @@
+{
+  "/IntegrationTestRegionalStorageFixtures": [
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "IntegrationTestRegionalStorageFixtures.template.json"
+    }
+  ],
+  "/IntegrationTestRegionalStorageFixtures/readings": [
+    {
+      "type": "aws:cdk:analytics:construct",
+      "data": {
+        "dynamoStream": "NEW_AND_OLD_IMAGES",
+        "partitionKey": {
+          "name": "*",
+          "type": "S"
+        },
+        "pointInTimeRecoverySpecification": {
+          "pointInTimeRecoveryEnabled": true
+        },
+        "sortKey": {
+          "name": "*",
+          "type": "N"
+        }
+      }
+    }
+  ],
+  "/IntegrationTestRegionalStorageFixtures/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    }
+  ],
+  "/IntegrationTestRegionalStorageFixtures/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    }
+  ],
+  "/IntegrationTestRegionalStorageFixtures/readings/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "readingsA064D750"
+    }
+  ],
+  "/IntegrationTestRegionalStorageFixtures/Publish/Output{\"Ref\":\"readingsA064D750\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefreadingsA064D750D95EE332"
+    }
+  ]
+}

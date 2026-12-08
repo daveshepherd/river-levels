@@ -17,7 +17,7 @@
       "data": "CheckBootstrapVersion"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommand1409da4d519f8295fa7a0d616240c347/Default": [
+  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommand897d235e93e8d9c889765e2bbd7f31d7/Default": [
     {
       "type": "aws:cdk:analytics:construct",
       "data": "*"
@@ -79,7 +79,7 @@
       "data": "SingletonFunction5c1898e096fb4e3e95d5f6c67f3ce41aHandlerADF3E6EA"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommanda175a40c33893f9044d28898543a395c/Default": [
+  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommandcd36159e2013ea2b939bc9dcf5b100c4/Default": [
     {
       "type": "aws:cdk:analytics:construct",
       "data": "*"
@@ -125,7 +125,7 @@
       "data": "AssertionResultsAwsApiCallSQSReceiveMessage16bfee7c880b9be3eee60fac4f90fd81"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/Default": [
+  "/RegionalNotificationsTestAssertions/LambdaInvoke764751a0635a1a76802c681f29043aa6/Default": [
     {
       "type": "aws:cdk:analytics:construct",
       "data": "*"
@@ -139,16 +139,22 @@
       "data": "*"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/AssertionResults": [
+  "/RegionalNotificationsTestAssertions/LambdaInvoke764751a0635a1a76802c681f29043aa6/Invoke": [
     {
       "type": "aws:cdk:logicalId",
-      "data": "AssertionResultsAwsApiCallawssdkclientcloudwatchlogsFilterLogEventsCommand6c80345c3133f5058090471b6c209270"
+      "data": "LambdaInvoke764751a0635a1a76802c681f29043aa6Invoke41F7E22F"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommand1409da4d519f8295fa7a0d616240c347/Default/Default": [
+  "/RegionalNotificationsTestAssertions/LambdaInvoke764751a0635a1a76802c681f29043aa6/AssertionResults": [
     {
       "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientsnsPublishCommand1409da4d519f8295fa7a0d616240c347"
+      "data": "AssertionResultsLambdaInvoke764751a0635a1a76802c681f29043aa6"
+    }
+  ],
+  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommand897d235e93e8d9c889765e2bbd7f31d7/Default/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AwsApiCallawssdkclientsnsPublishCommand897d235e93e8d9c889765e2bbd7f31d7"
     }
   ],
   "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-dynamodbGetItemCommandbeb3434e1ab7f72c1ae036dceb199932/Default/Default": [
@@ -169,10 +175,10 @@
       "data": "AwsApiCallawssdkclientdynamodbGetItemCommandbeb3434e1ab7f72c1ae036dceb199932WaitFor9D7F200E"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommanda175a40c33893f9044d28898543a395c/Default/Default": [
+  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-snsPublishCommandcd36159e2013ea2b939bc9dcf5b100c4/Default/Default": [
     {
       "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientsnsPublishCommanda175a40c33893f9044d28898543a395c"
+      "data": "AwsApiCallawssdkclientsnsPublishCommandcd36159e2013ea2b939bc9dcf5b100c4"
     }
   ],
   "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-dynamodbGetItemCommandbeb3434e1ab7f72c1ae036dceb1999321/Default/Default": [
@@ -211,22 +217,10 @@
       "data": "AwsApiCallSQSReceiveMessage16bfee7c880b9be3eee60fac4f90fd81WaitFor1F63D388"
     }
   ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/Default/Default": [
+  "/RegionalNotificationsTestAssertions/LambdaInvoke764751a0635a1a76802c681f29043aa6/Default/Default": [
     {
       "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientcloudwatchlogsFilterLogEventsCommand6c80345c3133f5058090471b6c209270"
-    }
-  ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/WaitFor/Role": [
-    {
-      "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientcloudwatchlogsFilterLogEventsCommand6c80345c3133f5058090471b6c209270WaitForRole6974A3DF"
-    }
-  ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/WaitFor/Resource": [
-    {
-      "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientcloudwatchlogsFilterLogEventsCommand6c80345c3133f5058090471b6c209270WaitFor8822952C"
+      "data": "LambdaInvoke764751a0635a1a76802c681f29043aa6"
     }
   ],
   "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-dynamodbGetItemCommandbeb3434e1ab7f72c1ae036dceb199932/WaitFor/IsCompleteProvider/Invoke": [
@@ -263,18 +257,6 @@
     {
       "type": "aws:cdk:logicalId",
       "data": "AwsApiCallSQSReceiveMessage16bfee7c880b9be3eee60fac4f90fd81WaitForTimeoutProviderInvoke0EB044E1"
-    }
-  ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/WaitFor/IsCompleteProvider/Invoke": [
-    {
-      "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientcloudwatchlogsFilterLogEventsCommand6c80345c3133f5058090471b6c209270WaitForIsCompleteProviderInvokeF7E83318"
-    }
-  ],
-  "/RegionalNotificationsTestAssertions/AwsApiCall@aws-sdk--client-cloudwatch-logsFilterLogEventsCommand6c80345c3133f5058090471b6c209270/WaitFor/TimeoutProvider/Invoke": [
-    {
-      "type": "aws:cdk:logicalId",
-      "data": "AwsApiCallawssdkclientcloudwatchlogsFilterLogEventsCommand6c80345c3133f5058090471b6c209270WaitForTimeoutProviderInvokeE8AB6705"
     }
   ]
 }

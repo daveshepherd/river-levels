@@ -981,16 +981,16 @@
       }
     }
   ],
+  "/IntegrationTestRegionalNotificationsStack/Publish/Output{\"Ref\":\"webpushdelivererlambda19D49A42\"}": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "PublishOutputRefwebpushdelivererlambda19D49A42F7C481E7"
+    }
+  ],
   "/IntegrationTestRegionalNotificationsStack/Publish/Output{\"Ref\":\"testqueueA58C838B\"}": [
     {
       "type": "aws:cdk:logicalId",
       "data": "PublishOutputReftestqueueA58C838BE85F9255"
-    }
-  ],
-  "/IntegrationTestRegionalNotificationsStack/Publish/Output{\"Ref\":\"webpushdelivererloggroup69D137B6\"}": [
-    {
-      "type": "aws:cdk:logicalId",
-      "data": "PublishOutputRefwebpushdelivererloggroup69D137B61A9EA424"
     }
   ],
   "/IntegrationTestRegionalNotificationsStack/ford-announcements/Policy/Resource": [
