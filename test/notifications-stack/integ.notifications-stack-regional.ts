@@ -1,43 +1,45 @@
 import 'source-map-support/register';
 import { ExpectedResult, IntegTest, Match } from '@aws-cdk/integ-tests-alpha';
 import { App, Aspects, Duration, Stack, Tags } from 'aws-cdk-lib';
-import { LogGroup } from 'aws-cdk-lib/aws-logs';
+import { AttributeType, TableV2 } from 'aws-cdk-lib/aws-dynamodb';
+import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { SqsSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
-import { DataStack } from '../../src/data-stack';
 import { ApplyDestroyPolicyAspect } from '../../src/destroy-policy';
 import { NotificationsStack } from '../../src/notifications-stack';
 
 const app = new App();
 Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
-// The multi-region notifier-state table, as the RiverLevelsData stack creates it
-const data = new DataStack(app, 'IntegrationTestRegionalNotificationsData', {
-  crossRegionReferences: true,
-  env: { region: 'eu-west-2' },
-  replicaRegions: ['eu-west-1', 'eu-central-1'],
-  setDestroyPolicyToAllResources: true,
-});
-
-// Stand-in for a regional API stack's station-status topic
+// Stand-ins for a regional API stack's station-status topic and the data
+// stack's notifier-state and push-subscriptions tables, in the test's own
+// region. Plain tables rather than the multi-region ones: the conditional
+// claim works the same on them, creating and deleting the three-region tables
+// took most of this test's 20 minutes, and integ.data-stack covers them.
 const fixtures = new Stack(app, 'IntegrationTestRegionalNotificationsFixtures', {
   env: { region: 'eu-west-1' },
 });
 const statusTopic = new Topic(fixtures, 'station-status', { enforceSSL: true });
+const stateTable = new TableV2(fixtures, 'notifier-state', {
+  partitionKey: { name: 'station', type: AttributeType.STRING },
+  pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+});
+// Empty, so the web push deliverer sends nothing and needs no VAPID keys
+const pushSubscriptionsTable = new TableV2(fixtures, 'push-subscriptions', {
+  partitionKey: { name: 'id', type: AttributeType.STRING },
+  pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+});
 Aspects.of(fixtures).add(new ApplyDestroyPolicyAspect());
 
-// A regional notifier against the table's eu-west-1 replica, in log mode, so
-// nothing is posted to X
+// A regional notifier, in log mode, so nothing is posted to X
 const stackUnderTest = new NotificationsStack(app, 'IntegrationTestRegionalNotificationsStack', {
-  crossRegionReferences: true,
   env: { region: 'eu-west-1' },
   mode: 'log',
-  // Empty, so the web push deliverer sends nothing and needs no VAPID keys
-  pushSubscriptionsTableName: data.pushSubscriptionsTable.tableName,
+  pushSubscriptionsTableName: pushSubscriptionsTable.tableName,
   setDestroyPolicyToAllResources: true,
-  stateTableName: data.notifierStateTable.tableName,
+  stateTableName: stateTable.tableName,
   stations: [{ id: 'kenilworth', measureId: '2627-level-stage-i-15_min-mASD' }],
   statusTopic,
 });
@@ -50,7 +52,7 @@ const announcementsQueue = new Queue(stackUnderTest, 'test-queue', {
 stackUnderTest.announcementsTopic.addSubscription(
   new SqsSubscription(announcementsQueue, { rawMessageDelivery: true }),
 );
-for (const stack of [data, fixtures, stackUnderTest]) {
+for (const stack of [fixtures, stackUnderTest]) {
   Tags.of(stack).add('endor:ManagedBy', 'cdk');
   Tags.of(stack).add('endor:Stage', 'development');
 }
@@ -58,8 +60,6 @@ for (const stack of [data, fixtures, stackUnderTest]) {
 const integ = new IntegTest(app, 'RegionalNotificationsTest', {
   testCases: [stackUnderTest],
   assertionStack: new Stack(app, 'RegionalNotificationsTestAssertions', {
-    // The table name comes from the eu-west-2 data stack
-    crossRegionReferences: true,
     env: { region: 'eu-west-1' },
   }),
   cdkCommandOptions: { destroy: { args: { force: true } } },
@@ -134,29 +134,40 @@ publishStatus('clear')
         backoffRate: 2,
       }),
   )
-  // The web push deliverer got the announcement too, with no one to send it to
+  // The web push deliverer handles an announcement: it scans the empty
+  // push-subscriptions table and has no one to send to. Invoked directly,
+  // as a single FilterLogEvents call for its log line can return an empty
+  // page and a nextToken, which made a log check flaky. The topic's queue
+  // subscriptions are covered by the stack's unit tests.
   .next(
     integ.assertions
-      .awsApiCall('@aws-sdk/client-cloudwatch-logs', 'FilterLogEventsCommand', {
-        filterPattern: '"No subscriptions to deliver to"',
-        logGroupName: (
-          stackUnderTest.node.findChild('web-push-deliverer-log-group') as LogGroup
-        ).logGroupName,
+      .invokeFunction({
+        functionName: (
+          stackUnderTest.node.findChild('web-push-deliverer-lambda') as IFunction
+        ).functionName,
+        payload: JSON.stringify({
+          Records: [
+            {
+              messageId: 'integ-test-announcement',
+              body: JSON.stringify({
+                id: 'kenilworth:flooded:1700000000000',
+                station: 'kenilworth',
+                transition: 'risingFlooded',
+                state: 'flooded',
+                previousState: 'clear',
+                depth: 1.3,
+                lastUpdate: '2023-11-14T22:13:20.000Z',
+                announcedAt: '2023-11-14T22:13:20.000Z',
+              }),
+            },
+          ],
+        }),
       })
       .expect(
         ExpectedResult.objectLike({
-          events: Match.arrayWith([
-            Match.objectLike({
-              message: Match.stringLikeRegexp('kenilworth:flooded'),
-            }),
-          ]),
+          Payload: Match.serializedJson({ batchItemFailures: [] }),
         }),
-      )
-      .waitForAssertions({
-        totalTimeout: Duration.minutes(5),
-        interval: Duration.seconds(15),
-        backoffRate: 2,
-      }),
+      ),
   );
 
 NagSuppressions.addStackSuppressions(stackUnderTest, [
@@ -171,10 +182,6 @@ NagSuppressions.addStackSuppressions(stackUnderTest, [
     appliesTo: ['Resource::*'],
     id: 'AwsSolutions-IAM5',
     reason: 'the lambda tracing option creates a wildcard policy',
-  },
-  {
-    id: 'AwsSolutions-L1',
-    reason: 'the cross-region reference provider is managed by CDK and pins its own runtime',
   },
 ]);
 for (const queue of [
@@ -194,17 +201,3 @@ for (const queue of [
     ],
   );
 }
-NagSuppressions.addStackSuppressions(data, [
-  {
-    id: 'AwsSolutions-IAM4',
-    reason: 'the cross-region export writer is managed by CDK',
-  },
-  {
-    id: 'AwsSolutions-IAM5',
-    reason: 'the cross-region export writer is managed by CDK',
-  },
-  {
-    id: 'AwsSolutions-L1',
-    reason: 'the cross-region export writer is managed by CDK and pins its own runtime',
-  },
-]);

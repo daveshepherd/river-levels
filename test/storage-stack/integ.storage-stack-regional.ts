@@ -1,29 +1,36 @@
 import 'source-map-support/register';
 import { ExpectedResult, IntegTest, Match } from '@aws-cdk/integ-tests-alpha';
 import { App, Aspects, Duration, Stack, Tags } from 'aws-cdk-lib';
+import { AttributeType, StreamViewType, TableV2 } from 'aws-cdk-lib/aws-dynamodb';
 import { SqsSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
-import { DataStack } from '../../src/data-stack';
+import { ApplyDestroyPolicyAspect } from '../../src/destroy-policy';
 import { StorageStack } from '../../src/storage-stack';
 
 const app = new App();
 Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
-// The multi-region readings table, as the RiverLevelsData stack creates it
-const data = new DataStack(app, 'IntegrationTestRegionalStorageData', {
-  crossRegionReferences: true,
-  env: { region: 'eu-west-2' },
-  replicaRegions: ['eu-west-1', 'eu-central-1'],
-  setDestroyPolicyToAllResources: true,
+// Stand-in for the readings table, with its key schema and stream, in the
+// test's own region. A plain table rather than the multi-region one: creating
+// and deleting the three-region tables took most of this test's 15 minutes,
+// and integ.data-stack covers them.
+const fixtures = new Stack(app, 'IntegrationTestRegionalStorageFixtures', {
+  env: { region: 'eu-west-1' },
 });
+const readingsTable = new TableV2(fixtures, 'readings', {
+  dynamoStream: StreamViewType.NEW_AND_OLD_IMAGES,
+  partitionKey: { name: 'station', type: AttributeType.STRING },
+  pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+  sortKey: { name: 'timestamp', type: AttributeType.NUMBER },
+});
+Aspects.of(fixtures).add(new ApplyDestroyPolicyAspect());
 
 // A regional storage stack in one of the other regions, live, so the test can
 // check what it writes and publishes
 const stackUnderTest = new StorageStack(app, 'IntegrationTestRegionalStorageStack', {
-  crossRegionReferences: true,
   env: { region: 'eu-west-1' },
-  readingsTableName: data.readingsTable.tableName,
+  readingsTableName: readingsTable.tableName,
   setDestroyPolicyToAllResources: true,
 });
 const testDLQ = new Queue(stackUnderTest, 'test-dlq', { enforceSSL: true });
@@ -34,7 +41,7 @@ const testQueue = new Queue(stackUnderTest, 'test-queue', {
 stackUnderTest.riverLevelsNotificationsTopic.addSubscription(
   new SqsSubscription(testQueue, { rawMessageDelivery: true }),
 );
-for (const stack of [data, stackUnderTest]) {
+for (const stack of [fixtures, stackUnderTest]) {
   Tags.of(stack).add('endor:ManagedBy', 'cdk');
   Tags.of(stack).add('endor:Stage', 'development');
 }
@@ -43,8 +50,6 @@ const integ = new IntegTest(app, 'RegionalStorageTest', {
   testCases: [stackUnderTest],
   allowDestroy: ['AWS::IAM::Policy'],
   assertionStack: new Stack(app, 'RegionalStorageTestAssertions', {
-    // The table name comes from the eu-west-2 data stack
-    crossRegionReferences: true,
     env: { region: 'eu-west-1' },
   }),
   cdkCommandOptions: { destroy: { args: { force: true } } },
@@ -130,7 +135,7 @@ NagSuppressions.addStackSuppressions(stackUnderTest, [
   },
   {
     id: 'AwsSolutions-L1',
-    reason: 'the AwsCustomResource and cross-region reference providers are managed by CDK and pin their own runtime',
+    reason: 'the AwsCustomResource provider is managed by CDK and pins its own runtime',
   },
 ]);
 for (const queue of ['sns-publisher-failure-queue', 'crawler-dead-letter-queue']) {
@@ -145,17 +150,4 @@ for (const queue of ['sns-publisher-failure-queue', 'crawler-dead-letter-queue']
     ],
   );
 }
-NagSuppressions.addStackSuppressions(data, [
-  {
-    id: 'AwsSolutions-IAM4',
-    reason: 'the cross-region export writer is managed by CDK',
-  },
-  {
-    id: 'AwsSolutions-IAM5',
-    reason: 'the cross-region export writer is managed by CDK',
-  },
-  {
-    id: 'AwsSolutions-L1',
-    reason: 'the cross-region export writer is managed by CDK and pins its own runtime',
-  },
-]);
+

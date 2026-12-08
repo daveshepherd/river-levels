@@ -1,41 +1,6 @@
 {
   "version": "55.0.0",
   "artifacts": {
-    "IntegrationTestRegionalNotificationsData.assets": {
-      "type": "cdk:asset-manifest",
-      "properties": {
-        "file": "IntegrationTestRegionalNotificationsData.assets.json",
-        "requiresBootstrapStackVersion": 6,
-        "bootstrapStackVersionSsmParameter": "/cdk-bootstrap/hnb659fds/version"
-      }
-    },
-    "IntegrationTestRegionalNotificationsData": {
-      "type": "aws:cloudformation:stack",
-      "environment": "aws://unknown-account/eu-west-2",
-      "properties": {
-        "templateFile": "IntegrationTestRegionalNotificationsData.template.json",
-        "terminationProtection": false,
-        "validateOnSynth": false,
-        "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-deploy-role-${AWS::AccountId}-eu-west-2",
-        "cloudFormationExecutionRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-eu-west-2",
-        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-2/278eaa345234190d977d509daf09cea5a35cae1b6301f49a404f465b1a403674.json",
-        "requiresBootstrapStackVersion": 6,
-        "bootstrapStackVersionSsmParameter": "/cdk-bootstrap/hnb659fds/version",
-        "additionalDependencies": [
-          "IntegrationTestRegionalNotificationsData.assets"
-        ],
-        "lookupRole": {
-          "arn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-lookup-role-${AWS::AccountId}-eu-west-2",
-          "requiresBootstrapStackVersion": 8,
-          "bootstrapStackVersionSsmParameter": "/cdk-bootstrap/hnb659fds/version"
-        }
-      },
-      "dependencies": [
-        "IntegrationTestRegionalNotificationsData.assets"
-      ],
-      "additionalMetadataFile": "IntegrationTestRegionalNotificationsData.metadata.json",
-      "displayName": "IntegrationTestRegionalNotificationsData"
-    },
     "IntegrationTestRegionalNotificationsFixtures.assets": {
       "type": "cdk:asset-manifest",
       "properties": {
@@ -53,7 +18,7 @@
         "validateOnSynth": false,
         "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-deploy-role-${AWS::AccountId}-eu-west-1",
         "cloudFormationExecutionRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-eu-west-1",
-        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1/eb3555d23038fb3878b10cd3850812f137daba32733ca581b158162db0b74a60.json",
+        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1/164099e8df2f9f49e7920ca069c532203f101d6c92f38ad30c9a43f9e96726bc.json",
         "requiresBootstrapStackVersion": 6,
         "bootstrapStackVersionSsmParameter": "/cdk-bootstrap/hnb659fds/version",
         "additionalDependencies": [
@@ -88,7 +53,7 @@
         "validateOnSynth": false,
         "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-deploy-role-${AWS::AccountId}-eu-west-1",
         "cloudFormationExecutionRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-eu-west-1",
-        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1/f896b0f31b5449a7c71139990d75699ddfb7c61f79b68166dd173b05401ca9d1.json",
+        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1/4f23ba1305131ada244ba2931976de210615ad3891f880e0622c2589a7d814ac.json",
         "requiresBootstrapStackVersion": 6,
         "bootstrapStackVersionSsmParameter": "/cdk-bootstrap/hnb659fds/version",
         "additionalDependencies": [
@@ -102,7 +67,6 @@
       },
       "dependencies": [
         "IntegrationTestRegionalNotificationsFixtures",
-        "IntegrationTestRegionalNotificationsData",
         "IntegrationTestRegionalNotificationsStack.assets"
       ],
       "additionalMetadataFile": "IntegrationTestRegionalNotificationsStack.metadata.json",
@@ -125,7 +89,7 @@
         "validateOnSynth": false,
         "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-deploy-role-${AWS::AccountId}-eu-west-1",
         "cloudFormationExecutionRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-eu-west-1",
-        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1/deead9684dd41607fdd9ef793abff957d6a21ae73e3dadf72273caa213b884b0.json",
+        "stackTemplateAssetObjectUrl": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1/e52843f2f3ebd7a18a5c18049da0747d0866ec14cd49c6f3b1c045dff369ee26.json",
         "requiresBootstrapStackVersion": 6,
         "bootstrapStackVersionSsmParameter": "/cdk-bootstrap/hnb659fds/version",
         "additionalDependencies": [
@@ -139,7 +103,6 @@
       },
       "dependencies": [
         "IntegrationTestRegionalNotificationsFixtures",
-        "IntegrationTestRegionalNotificationsData",
         "IntegrationTestRegionalNotificationsStack",
         "RegionalNotificationsTestAssertions.assets"
       ],

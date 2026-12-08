@@ -17,7 +17,7 @@
      ]
     },
     {
-     "reason": "the AwsCustomResource and cross-region reference providers are managed by CDK and pin their own runtime",
+     "reason": "the AwsCustomResource provider is managed by CDK and pins its own runtime",
      "id": "AwsSolutions-L1"
     }
    ]
@@ -40,16 +40,16 @@
        "{\"action\":\"describeTable\",\"parameters\":{\"TableName\":\"",
        {
         "Fn::GetStackOutput": {
-         "StackName": "IntegrationTestRegionalStorageData",
-         "Region": "eu-west-2",
+         "StackName": "IntegrationTestRegionalStorageFixtures",
+         "Region": "eu-west-1",
          "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
         }
        },
        "\"},\"physicalResourceId\":{\"id\":\"",
        {
         "Fn::GetStackOutput": {
-         "StackName": "IntegrationTestRegionalStorageData",
-         "Region": "eu-west-2",
+         "StackName": "IntegrationTestRegionalStorageFixtures",
+         "Region": "eu-west-1",
          "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
         }
        },
@@ -64,16 +64,16 @@
        "{\"action\":\"describeTable\",\"parameters\":{\"TableName\":\"",
        {
         "Fn::GetStackOutput": {
-         "StackName": "IntegrationTestRegionalStorageData",
-         "Region": "eu-west-2",
+         "StackName": "IntegrationTestRegionalStorageFixtures",
+         "Region": "eu-west-1",
          "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
         }
        },
        "\"},\"physicalResourceId\":{\"id\":\"",
        {
         "Fn::GetStackOutput": {
-         "StackName": "IntegrationTestRegionalStorageData",
-         "Region": "eu-west-2",
+         "StackName": "IntegrationTestRegionalStorageFixtures",
+         "Region": "eu-west-1",
          "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
         }
        },
@@ -108,8 +108,8 @@
           ":table/",
           {
            "Fn::GetStackOutput": {
-            "StackName": "IntegrationTestRegionalStorageData",
-            "Region": "eu-west-2",
+            "StackName": "IntegrationTestRegionalStorageFixtures",
+            "Region": "eu-west-1",
             "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
            }
           }
@@ -180,7 +180,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1"
      },
-     "S3Key": "9b8fce7ae7f25ef82fdbaf6b72523b99d0875c0c9c826642819fb51f11d9b125.zip"
+     "S3Key": "107fad8963264825cc449bcfac9d72effef186dd868b2c29670e8eb13ddcaee0.zip"
     },
     "Handler": "index.handler",
     "Role": {
@@ -309,8 +309,8 @@
           ":table/",
           {
            "Fn::GetStackOutput": {
-            "StackName": "IntegrationTestRegionalStorageData",
-            "Region": "eu-west-2",
+            "StackName": "IntegrationTestRegionalStorageFixtures",
+            "Region": "eu-west-1",
             "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
            }
           }
@@ -379,15 +379,15 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1"
      },
-     "S3Key": "a4f6e3bec4771b95086ad9cb6c0d70606abadbbb1ea4cfa916cdb8c3fa48b759.zip"
+     "S3Key": "6158e623741ade586f9bec1c95ed3a14f91c81c0a63228cc4cba3f16c1a7cd86.zip"
     },
     "Description": "src/storage-stack/crawler.lambda.ts",
     "Environment": {
      "Variables": {
       "DYNAMODB_READINGS_TABLE": {
        "Fn::GetStackOutput": {
-        "StackName": "IntegrationTestRegionalStorageData",
-        "Region": "eu-west-2",
+        "StackName": "IntegrationTestRegionalStorageFixtures",
+        "Region": "eu-west-1",
         "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
        }
       },
@@ -891,7 +891,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1"
      },
-     "S3Key": "d2478c51a718e63d1357dd841e7c6d73ab7e2ff7595c7748992203a779644f1c.zip"
+     "S3Key": "cc1bc8b466b16814b9ad4a404589907d3a05c6976b3f60145dcfabfe37de19f6.zip"
     },
     "Description": "src/storage-stack/sns-publisher.lambda.ts",
     "Environment": {
@@ -1433,8 +1433,8 @@
       ":table/",
       {
        "Fn::GetStackOutput": {
-        "StackName": "IntegrationTestRegionalStorageData",
-        "Region": "eu-west-2",
+        "StackName": "IntegrationTestRegionalStorageFixtures",
+        "Region": "eu-west-1",
         "OutputName": "PublishOutputRefreadingsA064D750D95EE332"
        }
       }

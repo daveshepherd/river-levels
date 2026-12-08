@@ -7915,9 +7915,12 @@ var InvokeStore;
 })(InvokeStore || (InvokeStore = {}));
 
 // node_modules/@aws-lambda-powertools/commons/lib/esm/constants.js
+var AWS_EXECUTION_ENV_VAR = "AWS_EXECUTION_ENV";
+var WEB_FUNCTION_EXECUTION_ENV_SUFFIX = "-lambda-web";
 var AWS_LAMBDA_INITIALIZATION_TYPE_ENV_VAR = "AWS_LAMBDA_INITIALIZATION_TYPE";
 var AWS_LAMBDA_MAX_CONCURRENCY = "AWS_LAMBDA_MAX_CONCURRENCY";
 var POWERTOOLS_DEV_ENV_VAR = "POWERTOOLS_DEV";
+var POWERTOOLS_SDK_UA_APP_ID_DISABLED_ENV_VAR = "POWERTOOLS_SDK_UA_APP_ID_DISABLED";
 var POWERTOOLS_SERVICE_NAME_ENV_VAR = "POWERTOOLS_SERVICE_NAME";
 var XRAY_TRACE_ID_ENV_VAR = "_X_AMZN_TRACE_ID";
 
@@ -7985,6 +7988,7 @@ var getServiceName = () => {
     defaultValue: ""
   });
 };
+var DEFAULT_MAX_DECOMPRESSED_SIZE = 16 * 1024 * 1024;
 var getXrayTraceDataFromEnv = () => {
   const xRayTraceEnv = globalThis.awslambda?.InvokeStore?.getXRayTraceId() ?? getStringFromEnv({
     key: XRAY_TRACE_ID_ENV_VAR,
@@ -8010,11 +8014,17 @@ var isRequestXRaySampled = () => {
   return xRayTraceData?.Sampled === "1";
 };
 var shouldUseInvokeStore = () => {
-  const res = getStringFromEnv({
+  const maxConcurrency = getStringFromEnv({
     key: AWS_LAMBDA_MAX_CONCURRENCY,
     defaultValue: ""
   });
-  return res !== "";
+  if (maxConcurrency !== "") {
+    return true;
+  }
+  return getStringFromEnv({
+    key: AWS_EXECUTION_ENV_VAR,
+    defaultValue: ""
+  }).endsWith(WEB_FUNCTION_EXECUTION_ENV_SUFFIX);
 };
 var getXRayTraceIdFromEnv = () => {
   const xRayTraceData = getXrayTraceDataFromEnv();
@@ -8175,7 +8185,7 @@ var LogFormatter = class {
 };
 
 // node_modules/@aws-lambda-powertools/commons/lib/esm/version.js
-var PT_VERSION = "2.36.0";
+var PT_VERSION = "2.37.0";
 
 // node_modules/@aws-lambda-powertools/commons/lib/esm/awsSdkUtils.js
 var EXEC_ENV = process.env.AWS_EXECUTION_ENV || "NA";
@@ -8411,8 +8421,19 @@ var Utility = class {
 };
 
 // node_modules/@aws-lambda-powertools/commons/lib/esm/index.js
+var isSdkUaAppIdDisabled = () => {
+  try {
+    return getBooleanFromEnv({
+      key: POWERTOOLS_SDK_UA_APP_ID_DISABLED_ENV_VAR,
+      defaultValue: false,
+      extendedParsing: true
+    });
+  } catch {
+    return false;
+  }
+};
 var env = process.env.AWS_EXECUTION_ENV || "NA";
-if (!process.env.AWS_SDK_UA_APP_ID?.includes("/PTEnv/")) {
+if (!isSdkUaAppIdDisabled() && !process.env.AWS_SDK_UA_APP_ID?.includes("/PTEnv/")) {
   const ptUserAgent = `PT/NO-OP/${PT_VERSION}/PTEnv/${env}`;
   process.env.AWS_SDK_UA_APP_ID = process.env.AWS_SDK_UA_APP_ID ? `${process.env.AWS_SDK_UA_APP_ID}/${ptUserAgent}` : ptUserAgent;
 }
@@ -10722,7 +10743,7 @@ var Tracer = class extends Utility {
    * Usually you won't need to call this method unless you are creating custom subsegments or using manual mode.
    *
    * @see https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html#xray-concepts-segments
-   * @see https://docs.aws.amazon.com/powertools/typescript/latest/core/tracer/#escape-hatch-mechanism
+   * @see https://docs.aws.amazon.com/powertools/typescript/latest/features/tracer/#escape-hatch-mechanism
    *
    * @example
    * ```typescript

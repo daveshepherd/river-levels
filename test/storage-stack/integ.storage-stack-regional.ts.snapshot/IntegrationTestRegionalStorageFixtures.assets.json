@@ -1,0 +1,21 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "681e464c55aee5571ef3f5ed7dbcb78bc976f5eb78d08233e3829679c97256ff": {
+      "displayName": "IntegrationTestRegionalStorageFixtures Template",
+      "source": {
+        "path": "IntegrationTestRegionalStorageFixtures.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "current_account-eu-west-1-0618d666": {
+          "bucketName": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1",
+          "objectKey": "681e464c55aee5571ef3f5ed7dbcb78bc976f5eb78d08233e3829679c97256ff.json",
+          "region": "eu-west-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-eu-west-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

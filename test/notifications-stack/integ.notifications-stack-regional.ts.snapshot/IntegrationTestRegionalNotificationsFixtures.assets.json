@@ -1,16 +1,16 @@
 {
   "version": "55.0.0",
   "files": {
-    "eb3555d23038fb3878b10cd3850812f137daba32733ca581b158162db0b74a60": {
+    "164099e8df2f9f49e7920ca069c532203f101d6c92f38ad30c9a43f9e96726bc": {
       "displayName": "IntegrationTestRegionalNotificationsFixtures Template",
       "source": {
         "path": "IntegrationTestRegionalNotificationsFixtures.template.json",
         "packaging": "file"
       },
       "destinations": {
-        "current_account-eu-west-1-62f3dc83": {
+        "current_account-eu-west-1-4d476fb3": {
           "bucketName": "cdk-hnb659fds-assets-${AWS::AccountId}-eu-west-1",
-          "objectKey": "eb3555d23038fb3878b10cd3850812f137daba32733ca581b158162db0b74a60.json",
+          "objectKey": "164099e8df2f9f49e7920ca069c532203f101d6c92f38ad30c9a43f9e96726bc.json",
           "region": "eu-west-1",
           "assumeRoleArn": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-file-publishing-role-${AWS::AccountId}-eu-west-1"
         }

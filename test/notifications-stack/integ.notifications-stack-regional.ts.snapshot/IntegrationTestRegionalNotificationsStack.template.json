@@ -15,10 +15,6 @@
      "applies_to": [
       "Resource::*"
      ]
-    },
-    {
-     "reason": "the cross-region reference provider is managed by CDK and pins its own runtime",
-     "id": "AwsSolutions-L1"
     }
    ]
   }
@@ -175,8 +171,8 @@
           ":table/",
           {
            "Fn::GetStackOutput": {
-            "StackName": "IntegrationTestRegionalNotificationsData",
-            "Region": "eu-west-2",
+            "StackName": "IntegrationTestRegionalNotificationsFixtures",
+            "Region": "eu-west-1",
             "OutputName": "PublishOutputRefnotifierstateEF9F54ED40823312"
            }
           }
@@ -260,8 +256,8 @@
       },
       "STATE_TABLE": {
        "Fn::GetStackOutput": {
-        "StackName": "IntegrationTestRegionalNotificationsData",
-        "Region": "eu-west-2",
+        "StackName": "IntegrationTestRegionalNotificationsFixtures",
+        "Region": "eu-west-1",
         "OutputName": "PublishOutputRefnotifierstateEF9F54ED40823312"
        }
       },
@@ -991,8 +987,8 @@
           ":table/",
           {
            "Fn::GetStackOutput": {
-            "StackName": "IntegrationTestRegionalNotificationsData",
-            "Region": "eu-west-2",
+            "StackName": "IntegrationTestRegionalNotificationsFixtures",
+            "Region": "eu-west-1",
             "OutputName": "PublishOutputRefpushsubscriptionsFF38FC72EAE2230E"
            }
           }
@@ -1083,8 +1079,8 @@
       "STATIONS": "[{\"id\":\"kenilworth\",\"measureId\":\"2627-level-stage-i-15_min-mASD\"}]",
       "SUBSCRIPTIONS_TABLE": {
        "Fn::GetStackOutput": {
-        "StackName": "IntegrationTestRegionalNotificationsData",
-        "Region": "eu-west-2",
+        "StackName": "IntegrationTestRegionalNotificationsFixtures",
+        "Region": "eu-west-1",
         "OutputName": "PublishOutputRefpushsubscriptionsFF38FC72EAE2230E"
        }
       },
@@ -1499,14 +1495,14 @@
    "Description": "Create this SSM SecureString parameter with the VAPID keys, the same in every region, before anyone subscribes",
    "Value": "/river-levels/vapid-keys"
   },
+  "PublishOutputRefwebpushdelivererlambda19D49A42F7C481E7": {
+   "Value": {
+    "Ref": "webpushdelivererlambda19D49A42"
+   }
+  },
   "PublishOutputReftestqueueA58C838BE85F9255": {
    "Value": {
     "Ref": "testqueueA58C838B"
-   }
-  },
-  "PublishOutputRefwebpushdelivererloggroup69D137B61A9EA424": {
-   "Value": {
-    "Ref": "webpushdelivererloggroup69D137B6"
    }
   }
  },

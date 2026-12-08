@@ -103,6 +103,7 @@ test/<stack>/integ.*.ts.snapshot/   Committed snapshots that CI compares against
 - Stack tests use `Template.fromStack` assertions from `aws-cdk-lib/assertions`.
 - cdk-nag (`AwsSolutionsChecks`) runs **only in the integ tests**. Suppress expected findings there with `NagSuppressions` and give a reason, not in `src/`.
 - Stacks accept `setDestroyPolicyToAllResources` so integ stacks tear down cleanly.
+- Integ tests stand in for other stacks' resources with plain fixtures in the test's own region (a `TableV2`, a `Topic`), not a `DataStack` or cross-region references. Creating and deleting the three-region MRSC tables takes over 10 minutes; only `integ.data-stack` deploys them.
 - Every `integ.*.ts` file must define a test. An empty file breaks `integ-runner` and so the build.
 
 ## Git and releases
